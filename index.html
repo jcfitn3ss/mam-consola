@@ -8875,7 +8875,8 @@ function finCardVentas(d,trm,kpi){
         <th style="padding:4px 0">Cliente</th><th>Cerró</th><th>Plan</th><th style="text-align:right">Valor</th>
         <th>Pagó por</th><th>Quién</th><th style="text-align:right">Comisión del mes</th><th>Estado</th><th></th></tr>
       ${L.map(v=>{
-        const comCl=v.comision_base_mes*(cl.pct/100)*(v.closer?1:0);
+        const clCobra=!!v.closer&&v.closer_comisiona!==false;
+        const comCl=v.comision_base_mes*(cl.pct/100)*(clCobra?1:0);
         const comSe=v.comision_base_mes*(se.pct/100)*(v.setter?1:0);
         const vivo=v.comision_base_mes>0;
         const chips=(v.verificada?regChip(v.en_stripe?'en Stripe':'por fuera','#199e70'):regChip('sin verificar','#e0b84a'))
@@ -8889,7 +8890,7 @@ function finCardVentas(d,trm,kpi){
           <td style="text-align:right;font-weight:700">${v.moneda==='COP'?'$'+Number(v.valor_total).toLocaleString('es-CO'):finUSD(v.valor_total)}
             ${v.recurrente?`<div class="muted" style="font-size:11px;font-weight:400">${v.moneda==='COP'?'$'+Number(v.valor_mensual).toLocaleString('es-CO'):finUSD(v.valor_mensual)}/mes</div>`:''}</td>
           <td class="muted">${esc((FIN_MEDIOS.find(m=>m[0]===v.medio_pago)||['','—'])[1])}</td>
-          <td class="muted">${v.closer?esc(v.closer):'<span style="color:var(--warn)">sin closer</span>'}${v.setter?'<div class="muted" style="font-size:11px">setter: '+esc(v.setter)+'</div>':''}</td>
+          <td class="muted">${v.closer?esc(v.closer):'<span style="color:var(--warn)">sin closer</span>'}${v.closer&&v.closer_comisiona===false?'<div class="muted" style="font-size:11px">no cobra comisión</div>':''}${v.setter?'<div class="muted" style="font-size:11px">setter: '+esc(v.setter)+'</div>':''}</td>
           <td style="text-align:right;font-weight:700">${vivo?finCOP(comCl+comSe,trm):'—'}
             ${vivo&&comSe>0?`<div class="muted" style="font-size:11px;font-weight:400">closer ${finUSD(comCl)} · setter ${finUSD(comSe)}</div>`:''}</td>
           <td>${chips}<div class="muted" style="font-size:11px;margin-top:3px">acuerdo: ${esc((FIN_ACUERDOS.find(a=>a[0]===v.acuerdo)||['','—'])[1])}</div></td>
@@ -8947,7 +8948,10 @@ function finCardVentas(d,trm,kpi){
       <div class="finGrid">
         <div class="finF"><label for="fvCloser">Quién la cerró</label>
           <span class="finWrap"><input id="fvCloser" placeholder="nombre del closer" style="padding-right:12px" /></span>
-          <span class="finHint">cobra ${cl.pct}%</span></div>
+          <span class="finHint">cobra ${cl.pct}%</span>
+          <label style="display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;cursor:pointer">
+            <input type="checkbox" id="fvCloserNoCobra" onchange="finCalcVenta()" style="width:17px;height:17px;accent-color:var(--rojo)" />
+            La cerraste tú: queda el registro pero no se paga comisión</label></div>
         <div class="finF"><label for="fvSetter">Quién la agendó</label>
           <span class="finWrap"><input id="fvSetter" placeholder="nombre del setter, si hubo" style="padding-right:12px" /></span>
           <span class="finHint">cobra ${se.pct}%, solo porque se cerró</span></div>
@@ -8980,7 +8984,8 @@ function finCalcVenta(){
   const total=Number(finVal('fvTotal'))||0;
   const moneda=finVal('fvMoneda');
   const usd=moneda==='COP'?total/FIN.trm:total;
-  const pct=pctDe('closer')+pctDe('setter');
+  const closerNoCobra=!!($("fvCloserNoCobra")||{}).checked;
+  const pct=(closerNoCobra?0:pctDe('closer'))+(finVal('fvSetter').trim()?pctDe('setter'):0);
   if(!usd){e.textContent='—';e.style.color='var(--muted)';return;}
   const rec=finVal('fvRecurrente')==='si';
   const meses=Math.max(1,Number(finVal('fvMeses'))||1);
@@ -8991,6 +8996,7 @@ function finCalcVenta(){
 
 function finLimpiarVenta(){
   ['fvId','fvNombre','fvCorreo','fvCelular','fvCedula','fvPlan','fvTotal','fvMeses','fvCloser','fvSetter','fvSub','fvNota'].forEach(i=>{const e=$(i);if(e)e.value='';});
+  const nc=$("fvCloserNoCobra");if(nc)nc.checked=false;
   const t=$("finFormVentaTit");if(t)t.textContent='Registrar una venta';
   const m=$("fvMsg");if(m)m.textContent='';
   finCalcVenta();
@@ -9004,6 +9010,7 @@ function finEditarVenta(id){
   set('fvRecurrente',v.recurrente?'si':'no');set('fvMeses',v.meses);set('fvMedio',v.medio_pago);
   set('fvFecha',String(v.fecha_cierre||'').slice(0,10));set('fvCloser',v.closer);set('fvSetter',v.setter);
   set('fvAcuerdo',v.acuerdo);set('fvSub',v.stripe_sub_id);set('fvNota',v.nota);
+  const nc=$("fvCloserNoCobra");if(nc)nc.checked=v.closer_comisiona===false;
   const t=$("finFormVentaTit");if(t)t.textContent='Editando la venta de '+v.cliente_nombre;
   finCalcVenta();
   finIrA('finFormVenta');
@@ -9022,7 +9029,8 @@ async function finGuardarVenta(){
     cliente_cedula:finVal('fvCedula'),plan:finVal('fvPlan'),valor_total:Number(finVal('fvTotal'))||0,
     moneda:finVal('fvMoneda'),recurrente:rec,meses:meses,medio_pago:finVal('fvMedio'),
     fecha_cierre:finVal('fvFecha'),closer:finVal('fvCloser'),setter:finVal('fvSetter'),
-    acuerdo:finVal('fvAcuerdo'),stripe_sub_id:finVal('fvSub'),nota:finVal('fvNota')};
+    acuerdo:finVal('fvAcuerdo'),stripe_sub_id:finVal('fvSub'),nota:finVal('fvNota'),
+    closer_comisiona:!(($("fvCloserNoCobra")||{}).checked)};
   if(finVal('fvId'))fila.id=finVal('fvId');
   if(msg){msg.textContent='Guardando…';msg.style.color='';}
   const r=await finCall('guardar_venta',{fila:fila});
@@ -11476,7 +11484,12 @@ function metDetalleRender(){
   const cuerpo=filas.map(x=>{
     if(esVenta){
       const c=Number(pct.closer||0), s=Number(pct.setter||0);
-      const base=Number(x.valor_mensual||x.valor_total||0);
+      // La base se pasa a dolares: hay ventas en pesos (COP 800.000 al mes) y la
+      // comision se muestra en US$. Sin dividir por la TRM salia "US$ 80.000".
+      const trmMet=Number((MET&&MET.trm)||(typeof FIN!=='undefined'&&FIN&&FIN.trm)||3900);
+      const baseCruda=Number(x.valor_mensual||x.valor_total||0);
+      const base=x.moneda==='COP'?baseCruda/trmMet:baseCruda;
+      const clCobra=!!x.closer&&x.closer_comisiona!==false;
       const ll=llamPorVenta[String(x.id)];
       return [
         String(x.fecha_cierre||'').slice(0,10),
@@ -11486,7 +11499,7 @@ function metDetalleRender(){
         metUSD(x.cobrado_usd)||'<span class="muted">sin dato</span>',
         x.origen?esc(x.origen):'<span style="color:var(--warn)">sin marcar</span>',
         esc(x.closer||'—'),
-        base?`closer ${c}% = ${metUSD(base*c/100)}${x.setter?` · setter ${s}% = ${metUSD(base*s/100)}`:''}`:'<span class="muted">—</span>',
+        base?`${clCobra?`closer ${c}% = ${metUSD(base*c/100)}`:'<span class="muted">closer no cobra</span>'}${x.setter?` · setter ${s}% = ${metUSD(base*s/100)}`:''}`:'<span class="muted">—</span>',
         ll?`<span style="color:var(--ok)">sí</span>`:'<span style="color:var(--rojo2)">sin llamada</span>',
       ];
     }
