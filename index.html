@@ -63,9 +63,25 @@
   .nav button{background:transparent;border:1px solid transparent;color:var(--muted);font-weight:600;padding:8px 13px;border-radius:20px;transition:all .15s}
   .nav button:hover{color:var(--txt);background:rgba(255,255,255,.05);filter:none}
   .nav button.on{background:var(--rojo);color:#fff;border-color:var(--rojo)}
-  .navGrp{display:inline-flex;align-items:center;gap:4px;margin:2px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.02)}
-  .navGrp .navLbl{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:800;opacity:.75;margin-right:3px;white-space:nowrap}
+  /* Reorganizacion 2026-12: barra lateral izquierda dentro de #app, contenido a la derecha.
+     Solo CSS; no cambia el DOM ni tab()/aplicarPermisos. */
+  #app{position:relative;padding-left:230px}
+  .nav{position:absolute;left:0;top:0;width:214px;min-height:calc(100vh - 150px);display:flex;flex-direction:column;align-items:stretch;gap:1px;margin:0;border-top:0;border-right:1px solid var(--line);padding:10px 10px 24px;overflow:auto}
+  .nav button{display:block;width:100%;text-align:left;border-radius:8px;padding:9px 12px;font-weight:600}
+  .nav button.hide{display:none}
+  .nav button.on{background:var(--rojo);color:#fff;border-color:var(--rojo)}
+  .navGrp{display:flex;flex-direction:column;align-items:stretch;gap:1px;margin:0}
+  .navLbl{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:700;opacity:.6;margin:13px 0 4px;padding:0 10px}
+  .navGrp:first-child .navLbl{margin-top:2px}
   .navGrp.hide{display:none}
+  #buildVer{margin-top:14px!important;opacity:.6}
+  @media(max-width:760px){
+    #app{padding-left:0}
+    .nav{position:static;width:auto;min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:8px 0 10px;margin-bottom:12px}
+    .nav button{display:inline-block;width:auto}
+    .navGrp{flex-direction:row;align-items:center;gap:2px}
+    .navLbl{margin:0 6px 0 4px}
+  }
   .bar{height:8px;background:var(--card2);border-radius:4px;overflow:hidden;margin-top:3px}
   .bar>i{display:block;height:100%}
   table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);font-size:13px}
