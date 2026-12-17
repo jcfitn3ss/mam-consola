@@ -4647,6 +4647,22 @@ async function verCliente(id){
     reuCard+=`</div>`;
   }
 
+  // Acompañamiento (actas de mentoría) DENTRO de la ficha → pestaña "Reuniones".
+  // Antes vivía en una pestaña aparte con su propio buscador: al abrir un cliente había
+  // que volver a buscarlo ahí. Aquí se entra directo, ya seleccionado en ESTE cliente.
+  // Usa el conteo de tareas sin tocar ya cargado (ACOMP_VIEJAS), sin consulta nueva.
+  let acompCard;
+  {
+    const _nom1=(nom||'este cliente').split(' ')[0];
+    const _acViej=((window.ACOMP_VIEJAS||{})[id])||null;
+    const _acN=(_acViej&&_acViej.n)?+_acViej.n:0;
+    acompCard=`<div class="card"><h2 style="margin-top:0">Acompañamiento</h2>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Actas de las sesiones de mentoría de ${esc(_nom1)}, con las mismas 8 casillas de siempre.</div>
+      ${_acN?`<div style="background:rgba(226,59,59,.1);border:1px solid rgba(226,59,59,.4);border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:12.5px"><b style="color:var(--rojo2)">${_acN} tarea${_acN>1?'s':''} de mentoría sin tocar</b> — prometidas en una sesión y nadie las revisó.</div>`:''}
+      <button class="sm" onclick="acompSel('${id}');tab('acompanamiento')">Abrir acompañamiento de ${esc(_nom1)}</button>
+    </div>`;
+  }
+
   // Bitácora de decisiones (audit trail de coaching) → pestaña Gestión.
   const _decTipos=['kcal','volumen','fase','cardio','rutina','contacto','otro'];
   const _decItems=(DECS||[]).map(d=>`<div style="padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><span class="muted" style="font-size:11px">${esc(String(d.created_at||'').slice(0,10))}${d.tipo?' · '+esc(d.tipo):''}</span><div style="font-size:12.5px">${esc(d.texto||'')}${d.motivo?` <span class="muted">— ${esc(d.motivo)}</span>`:''}</div></div><button class="sm ghost" onclick="decBorrar('${id}','${d.id}')" style="flex-shrink:0" title="Borrar">×</button></div>`).join('')||'<div class="muted" style="font-size:12px">Sin decisiones registradas aún.</div>';
@@ -4833,7 +4849,7 @@ async function verCliente(id){
         <button class="sm ghost" onclick="fichaCard('gestion','m[oó]dulos')">Módulos</button>
         <button class="sm ghost" onclick="fichaCard('gestion','acceso y suscrip')">Accesos</button>
       </div></div></div>`;
-  let h=avisoCarga+dashCard+rep+reuCard+bitCard+`<div class="card" id="progresoCard_${id}" data-tab="progreso"><div class="muted" style="font-size:12px">Cargando progreso…</div></div>`+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(nom)}</h2><button class="sm ghost" onclick="archivarCliente('${id}')">Archivar</button></div>`;
+  let h=avisoCarga+dashCard+rep+reuCard+acompCard+bitCard+`<div class="card" id="progresoCard_${id}" data-tab="progreso"><div class="muted" style="font-size:12px">Cargando progreso…</div></div>`+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(nom)}</h2><button class="sm ghost" onclick="archivarCliente('${id}')">Archivar</button></div>`;
   h+=`<div class="kv">`+fila("Membresía",susc.data?`${susc.data.estado||''} · ${susc.data.tier||''}`:"—")+`</div>`;
 
   // ---- Atleta (culturismo): SOLO el entrenador decide ----
@@ -5821,7 +5837,7 @@ function hacerColapsables(){
     if(/entrenamiento|estado del entreno|rutina|nivel|progresi[oó]n|mesociclo|programaci|an[aá]lisis de entreno|especializaci/.test(t))return 'entreno';
     if(/objetivo|nutrici|macros|refeed|informe mensual|plan de alimentaci|registro.*comida|plan de comidas/.test(t))return 'nutricion';
     if(/progreso f[ií]sico|comparativa|comparaciones|gr[aá]ficas|calendario|pliegues|peso|medidas|fotos/.test(t))return 'progreso';
-    if(/reuni/.test(t))return 'reuniones';
+    if(/reuni|acompa[ñn]am/.test(t))return 'reuniones';
     if(/contrato|gesti[oó]n interna|atleta|entrenadores|m[oó]dulos|acceso|suscripci|decisi|bit[aá]cora/.test(t))return 'gestion';
     return 'resumen';};
   const abiertos=window.ACORD_ABIERTOS, conts=[];
