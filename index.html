@@ -63,6 +63,9 @@
   .nav button{background:transparent;border:1px solid transparent;color:var(--muted);font-weight:600;padding:8px 13px;border-radius:20px;transition:all .15s}
   .nav button:hover{color:var(--txt);background:rgba(255,255,255,.05);filter:none}
   .nav button.on{background:var(--rojo);color:#fff;border-color:var(--rojo)}
+  .navGrp{display:inline-flex;align-items:center;gap:4px;margin:2px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.02)}
+  .navGrp .navLbl{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:800;opacity:.75;margin-right:3px;white-space:nowrap}
+  .navGrp.hide{display:none}
   .bar{height:8px;background:var(--card2);border-radius:4px;overflow:hidden;margin-top:3px}
   .bar>i{display:block;height:100%}
   table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);font-size:13px}
@@ -251,32 +254,42 @@
 
   <div id="app" class="hide">
     <div class="nav">
-      <!-- MODO SERVICIO (el cliente ya pagó) · en orden del ciclo del cliente. -->
-      <button id="t-clientes" class="on" onclick="tab('clientes')">Clientes</button>
-      <button id="t-seguimiento" onclick="tab('seguimiento')">Seguimiento</button>
-      <button id="t-cierre" onclick="tab('cierre')">Cierre de hoy</button>
-      <button id="t-comunidad" onclick="tab('comunidad')">Comunidad</button>
-      <!-- Revisión/Riesgo/Recordatorios/Resumen están fusionados en la cola de Clientes (filtro "Atención"); su código queda intacto. -->
-      <!-- MODO COMERCIAL (todavía no paga) · en orden del embudo de ventas. -->
-      <button id="t-ruta" onclick="tab('ruta')">Ruta del cliente</button>
-      <button id="t-contactar" onclick="tab('contactar')">Contactar</button>
-      <button id="t-agenda" class="hide" onclick="tab('agenda')">Agenda</button>
-      <button id="t-cerrarventa" class="hide" onclick="tab('cerrarventa')">Cerrar venta</button>
-      <button id="t-crm" onclick="tab('crm')">Planilla CRM</button>
-      <button id="t-embudo" class="hide" onclick="tab('embudo')">Embudo</button>
-      <button id="t-pagos" onclick="tab('pagos')">Pagos</button>
-      <button id="t-finanzas" class="hide" onclick="tab('finanzas')">Finanzas</button>
-      <button id="t-contenido" class="hide" onclick="tab('contenido')">Contenido</button>
-      <button id="t-metricas" class="hide" onclick="tab('metricas')">Métricas</button>
-      <!-- Salud de datos se movió al menú "Mi cuenta" (admin, no es trabajo diario). -->
-      <button id="t-salud" class="hide" onclick="tab('salud')">Salud de datos</button>
-      <button class="ghost" id="masBtn" style="margin-left:auto;border-radius:20px" onclick="toggleMas(event)">Biblioteca ▾</button>
-      <div class="menu" id="masMenu">
+      <!-- Reorganizada en 4 áreas (Servicio / Ventas / Biblioteca / Dirección).
+           Cada botón conserva su id (t-*), su onclick y su clase hide: tab() y
+           aplicarPermisos siguen funcionando igual. aplicarPermisos oculta la
+           etiqueta de un área si el rol no ve ninguno de sus botones. -->
+      <!-- SERVICIO · ciclo del cliente. Revisión/Riesgo/Recordatorios/Resumen
+           siguen fusionados en la cola de Clientes (filtro "Atención"); su código queda intacto. -->
+      <div class="navGrp" data-grp="servicio"><span class="navLbl">Servicio</span>
+        <button id="t-clientes" class="on" onclick="tab('clientes')">Clientes</button>
+        <button id="t-ruta" onclick="tab('ruta')">Ruta del cliente</button>
+        <button id="t-seguimiento" onclick="tab('seguimiento')">Seguimiento</button>
+        <button id="t-cierre" onclick="tab('cierre')">Cierre de hoy</button>
+        <button id="t-comunidad" onclick="tab('comunidad')">Comunidad</button>
+      </div>
+      <!-- VENTAS · embudo. -->
+      <div class="navGrp" data-grp="ventas"><span class="navLbl">Ventas</span>
+        <button id="t-contactar" onclick="tab('contactar')">Contactar</button>
+        <button id="t-embudo" class="hide" onclick="tab('embudo')">Embudo</button>
+        <button id="t-crm" onclick="tab('crm')">Planilla CRM</button>
+        <button id="t-agenda" class="hide" onclick="tab('agenda')">Agenda</button>
+        <button id="t-cerrarventa" class="hide" onclick="tab('cerrarventa')">Cerrar venta</button>
+        <button id="t-prospecto" onclick="tab('prospecto')">Prospecto (PDF)</button>
+        <button id="t-contenido" class="hide" onclick="tab('contenido')">Contenido</button>
+        <button id="t-metricas" class="hide" onclick="tab('metricas')">Métricas</button>
+      </div>
+      <!-- BIBLIOTECA · antes era el desplegable "Biblioteca", ahora grupo visible. -->
+      <div class="navGrp" data-grp="biblioteca"><span class="navLbl">Biblioteca</span>
         <button id="t-ejercicios" onclick="tab('ejercicios')">Ejercicios</button>
         <button id="t-plantillas" onclick="tab('plantillas')">Rutinas estándar</button>
         <button id="t-alimentos" onclick="tab('alimentos')">Alimentos</button>
         <button id="t-restaurantes" onclick="tab('restaurantes')">Restaurantes</button>
-        <button id="t-prospecto" onclick="tab('prospecto')">Prospecto (PDF)</button>
+      </div>
+      <!-- DIRECCIÓN · admin (solo dueño). -->
+      <div class="navGrp" data-grp="direccion"><span class="navLbl">Dirección</span>
+        <button id="t-pagos" onclick="tab('pagos')">Pagos</button>
+        <button id="t-finanzas" class="hide" onclick="tab('finanzas')">Finanzas</button>
+        <button id="t-salud" class="hide" onclick="tab('salud')">Salud de datos</button>
       </div>
       <!-- Sugerencias y Mejorar consola no son pestañas de trabajo: viven en el
            menú de perfil. Los botones siguen aquí (ocultos) porque `tab()` y
@@ -907,6 +920,11 @@ function aplicarPermisos(){
   // y para los dueños. No depende del rol/modo, así que se resuelve aparte.
   const _cv=$("t-cerrarventa");
   if(_cv)_cv.classList.toggle('hide', !((MIID==='86b27fbd-f5e8-4ada-a9ab-d9ab63162a8f')||(MI_ROL==='dueno')));
+  // Oculta la etiqueta de un área si el rol no deja ver ninguno de sus botones.
+  document.querySelectorAll('.nav .navGrp').forEach(function(g){
+    var vis=Array.prototype.some.call(g.querySelectorAll('button'),function(b){return !b.classList.contains('hide');});
+    g.classList.toggle('hide',!vis);
+  });
   return primera;
 }
 
