@@ -4936,7 +4936,34 @@ async function verCliente(id){
         <button class="sm ghost" onclick="fichaCard('gestion','m[oó]dulos')">Módulos</button>
         <button class="sm ghost" onclick="fichaCard('gestion','acceso y suscrip')">Accesos</button>
       </div></div></div>`;
-  let h=avisoCarga+dashCard+rep+reuCard+acompCard+bitCard+`<div class="card" id="progresoCard_${id}" data-tab="progreso"><div class="muted" style="font-size:12px">Cargando progreso…</div></div>`+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(nom)}</h2><button class="sm ghost" onclick="archivarCliente('${id}')">Archivar</button></div>`;
+  // ---- Récords de entrenamiento (PBs) ----
+  // Mejor serie y 1RM estimado (Epley) por ejercicio, sobre el historial de series del
+  // último año (serHist, mismo dato que usa el análisis de entreno). Solo lectura. El
+  // título lleva "entrenamiento" para que clasTab ubique la card en la pestaña Entreno.
+  let recordsCard='';
+  {
+    const _sv=((serHist&&serHist.data)||[]).filter(s=>+s.peso>0&&+s.reps>0&&s.fecha);
+    const _by={};
+    _sv.forEach(s=>{
+      const k=String(s.ejercicio_id); if(!k||k==='null'||k==='undefined')return;
+      const e1=epley1RM(s.peso,s.reps);
+      const o=_by[k]||(_by[k]={pMax:0,pReps:0,pFecha:'',eMax:0,eFecha:''});
+      if(+s.peso>o.pMax){o.pMax=+s.peso;o.pReps=+s.reps;o.pFecha=s.fecha;}
+      if(e1>o.eMax){o.eMax=e1;o.eFecha=s.fecha;}
+    });
+    const _rows=Object.keys(_by).map(k=>({k,nombre:nombreEj(k),..._by[k]})).sort((a,b)=>b.eMax-a.eMax);
+    const _fc=f=>{const p=String(f||'').split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(2)}`:esc(f||'—');};
+    recordsCard=`<div class="card" data-tab="entreno"><h2 style="margin-top:0">Récords de entrenamiento</h2>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Mejores marcas por ejercicio registradas en la app durante el <b>último año</b>: la serie más pesada y el <b>1RM estimado</b> (fórmula de Epley, en ${U_PESO}). Ordenado por 1RM estimado. Es lo que el cliente ha movido de verdad, no lo pautado.</div>`;
+    if(!_rows.length){
+      recordsCard+=`<div class="muted" style="font-size:13px">Aún no hay series registradas para calcular récords. Aparecerán cuando el cliente registre sus entrenamientos con peso y repeticiones.</div>`;
+    } else {
+      recordsCard+=`<div style="overflow-x:auto"><table style="min-width:420px"><thead><tr><th>Ejercicio</th><th>Serie más pesada</th><th>1RM est.</th><th>Fecha</th></tr></thead><tbody>`+
+        _rows.map(r=>`<tr><td><b>${esc(cap(r.nombre))}</b></td><td style="white-space:nowrap">${pU(r.pMax)} ${U_PESO} × ${r.pReps}</td><td style="white-space:nowrap"><b>${pU(r.eMax)} ${U_PESO}</b></td><td class="muted" style="white-space:nowrap;font-size:12px">${_fc(r.eFecha)}</td></tr>`).join('')+
+        `</tbody></table></div><div class="muted" style="font-size:11px;margin-top:6px">${_rows.length} ejercicio${_rows.length>1?'s':''} con récord · 1RM estimado = peso × (1 + reps/30).</div>`;
+    }
+  }
+  let h=avisoCarga+dashCard+rep+reuCard+acompCard+bitCard+recordsCard+`<div class="card" id="progresoCard_${id}" data-tab="progreso"><div class="muted" style="font-size:12px">Cargando progreso…</div></div>`+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(nom)}</h2><button class="sm ghost" onclick="archivarCliente('${id}')">Archivar</button></div>`;
   h+=`<div class="kv">`+fila("Membresía",susc.data?`${susc.data.estado||''} · ${susc.data.tier||''}`:"—")+`</div>`;
 
   // ---- Atleta (culturismo): SOLO el entrenador decide ----
