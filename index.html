@@ -5282,10 +5282,13 @@ async function verCliente(id){
   h+=`<div class="card"><h2 style="margin-top:0">Editar rutina y volumen</h2>${RUT&&RUT.updated_at?`<div class="muted" style="font-size:12px;margin-bottom:6px;border-left:3px solid var(--rojo);padding:4px 10px">Plan actualizado: <b>${new Date(RUT.updated_at).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}</b> — se actualiza sola cada vez que guardas (así queda la fecha del bloque actual).</div>`:''}<div class="muted" style="margin-bottom:6px">Ahora el desplegable trae <b>TODOS</b> los ejercicios (agrupados por grupo muscular, el objetivo primero) — libertad total. Define <b>series</b> (vacío = automático), <b>reps mín/máx</b>, <b>RIR</b> y <b>técnica</b>; todo se aplica en la app del cliente. <b>Las series, reps y RIR son de ESTE cliente</b> (override por espacio): cambiarlas aquí NO afecta a otros clientes, y al <b>cambiar el ejercicio de un espacio se conserva el volumen</b> (series/reps/RIR) — solo cambias el ejercicio. Usa técnicas avanzadas (biserie/dropset) para dar estímulo en menos tiempo en vez de subir volumen. ¿No está el ejercicio? Créalo en la pestaña <b>Ejercicios</b>.</div>
     <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px">
       <div style="flex:0"><label class="lbl">Días</label><input id="genDias" type="number" min="1" max="6" value="${plan.dias||4}" oninput="document.getElementById('genDistWrap').style.display=(+this.value===3?'':'none')" style="width:80px"></div>
+      <div style="flex:0"><label class="lbl">Tiempo/sesión</label><select id="genTiempo"><option value="30"${+plan.tiempo===30?' selected':''}>30 min</option><option value="45"${+plan.tiempo===45?' selected':''}>45 min</option><option value="60"${![30,45,90].includes(+plan.tiempo)?' selected':''}>1 h</option><option value="90"${+plan.tiempo===90?' selected':''}>1½ h</option></select></div>
       <div id="genDistWrap" style="${(plan.dias||4)===3?'':'display:none'}"><label class="lbl">Distribución (3 días)</label><select id="genDist"><option value="espaciados"${plan.distribucion==='espaciados'?' selected':''}>Espaciados → fullbody</option><option value="seguidos"${plan.distribucion==='seguidos'?' selected':''}>3 seguidos → rotativa</option><option value="mixto"${plan.distribucion==='mixto'?' selected':''}>2 seguidos + 1 → mixta</option></select></div>
+      <input type="hidden" id="genEquipo" value='${esc(JSON.stringify(plan.equipo||[]))}'>
       <div><button class="sm" onclick="generarRutina('${id}')">${RUT&&RUT.dias&&RUT.dias.length?'Regenerar rutina automática':'Generar rutina automática'}</button></div>
-      <span id="genRutMsg" class="muted" style="font-size:12px">Arma la rutina con ejercicios del catálogo. En 3 días respeta la distribución. Luego la editas abajo.</span>
+      <span id="genRutMsg" class="muted" style="font-size:12px">Arma la rutina con ejercicios del catálogo, adaptada al <b>tiempo</b> y al <b>equipo del cliente</b>. Menos de 45 min = sesión corta (1 ejercicio por grupo, máquina/polea primero). Luego la editas abajo.</span>
     </div>
+    <div class="muted" style="font-size:12px;margin:-2px 0 8px;padding-left:2px">Equipo del cliente: <b>${(plan.equipo&&plan.equipo.length)?esc(plan.equipo.join(', ')):'Gimnasio completo (sin restricción)'}</b>${+plan.tiempo?` · declaró <b>${+plan.tiempo} min</b> por sesión`:''}. Se toma del cuestionario; ajústalo arriba si hace falta.</div>
     ${RUT&&RUT.rotativo?`<div class="muted" style="font-size:12px;border-left:3px solid var(--rojo);padding:6px 10px;margin-bottom:8px">Rutina <b>rotativa por semanas</b> (3 días seguidos): abajo editas la <b>semana A</b> (2 inferior + 1 superior); la semana B (2 superior + 1 inferior) se alterna sola en la app.</div>`:''}
     ${rutGruposHTML()}<div id="editorRut">${editorRutinaHTML()}</div>`;
   if(RUT&&RUT.dias){
@@ -7286,24 +7289,70 @@ function construirDiasJS(d,dist){
   if(d===3&&dist==='seguidos')return {dias:[{nombre:'Tren inferior A',grupos:[...CG_INF]},{nombre:'Tren superior',grupos:[...CG_SUP]},{nombre:'Tren inferior B',grupos:['Femoral/Glúteo','Cuádriceps','Core']}],dias_b:[{nombre:'Tren superior A',grupos:[...CG_SUP]},{nombre:'Tren inferior',grupos:[...CG_INF]},{nombre:'Tren superior B',grupos:['Hombro','Pecho','Tríceps','Bíceps']}],rotativo:true};
   return {dias:plantillaDiasJS(d),dias_b:null,rotativo:false};
 }
+// Mapea el equipo que el cliente declaró (cuestionario, planes.equipo) a los tipos de
+// equipo de los ejercicios del catálogo. Espejo de MAP_EQUIPO en la app (entreno.tsx).
+const MAP_EQUIPO={
+  'Gimnasio completo':['Barra','Mancuernas','Máquina','Polea','Banda','Kettlebell','Peso corporal'],
+  'Mancuernas':['Mancuernas','Peso corporal'],
+  'Barra y discos':['Barra','Peso corporal'],
+  'Máquinas':['Máquina','Polea','Peso corporal'],
+  'Poleas':['Polea','Peso corporal'],
+  'Bandas':['Banda','Peso corporal'],
+  'Kettlebell':['Kettlebell','Peso corporal'],
+  'Solo peso corporal':['Peso corporal']
+};
 // Genera una rutina automática (solo entrenador): arma los días según el # y la
-// distribución (3 días), asigna 2 ejercicios por grupo. Conserva técnicas/asign.
+// distribución (3 días), y asigna ejercicios ADAPTADOS al tiempo y al equipo del
+// cliente — igual que el generador de la app (SinRutina en entreno.tsx):
+//  - equipo: solo ejercicios cuyo tipo entra en lo que el cliente declaró (si no
+//    declaró, todo). Si un grupo queda sin candidatos, cae al grupo sin filtrar
+//    para que el día no quede vacío.
+//  - tiempo < 45 min (sesión corta): 1 ejercicio por grupo (no 2), priorizando
+//    máquina/polea (aislados, eficientes); slots = tiempo/12 (3..8).
+// Conserva técnicas/asign/swaps previos y escribe en el formato dias[].orden[] del
+// editor. NO toca el motor de progresión (congelado); solo arma la rutina inicial.
 async function generarRutina(id){
   const nd=Math.max(1,Math.min(6,+$("genDias").value||4));
   const dist=(nd===3&&$("genDist"))?$("genDist").value:null;
+  const tiempo=+($("genTiempo")&&$("genTiempo").value)||60;
+  let equipoSel=[];try{equipoSel=JSON.parse(($("genEquipo")&&$("genEquipo").value)||'[]');}catch(e){equipoSel=[];}
   const m=$("genRutMsg");
   if(RUT&&RUT.dias&&RUT.dias.length && !confirm("Esto reemplaza los ejercicios de la rutina actual por una nueva de "+nd+" días. ¿Continuar?"))return;
   if(m)m.textContent="Generando…";
   const plan=construirDiasJS(nd,dist);
-  const asignar=(dias)=>{const usados=new Set();const pick=(g,n)=>{const cand=EJ.filter(e=>String(e.grupo)===g);const r=[];for(const e of cand){if(r.length>=n)break;if(usados.has(e.id))continue;usados.add(e.id);r.push(e);}return r;};return dias.map(d=>{const orden=[];d.grupos.forEach(g=>pick(g,2).forEach(e=>orden.push({id:e.id,g,s:3})));return {nombre:d.nombre,grupos:d.grupos,orden};});};
+  const corto=tiempo<45;
+  // Tipos de equipo permitidos según lo declarado por el cliente (si nada, todo).
+  const permitidos=new Set();
+  (equipoSel&&equipoSel.length?equipoSel:['Gimnasio completo']).forEach(e=>(MAP_EQUIPO[e]||['Peso corporal']).forEach(x=>permitidos.add(x)));
+  const eficiente=e=>e.equipo==='Máquina'||e.equipo==='Polea';
+  const asignar=(dias)=>{
+    const usados=new Set();
+    const pick=(g,n)=>{
+      // Candidatos del grupo con equipo permitido; si vacío, todo el grupo (día no vacío).
+      let cand=EJ.filter(e=>String(e.grupo)===g&&e.equipo&&permitidos.has(e.equipo));
+      if(!cand.length)cand=EJ.filter(e=>String(e.grupo)===g);
+      // Sin ejercicios repetidos por nombre dentro del grupo.
+      const vistos=new Set();
+      cand=cand.filter(e=>{const k=(e.nombre||'').trim().toLowerCase();if(!k||vistos.has(k))return false;vistos.add(k);return true;});
+      // Poco tiempo: máquina/polea primero (aislados, eficientes).
+      if(corto)cand=cand.slice().sort((a,b)=>(eficiente(b)?1:0)-(eficiente(a)?1:0));
+      const r=[];
+      // Preferir no repetir a lo largo de la semana; si no alcanza, permite repetir.
+      for(const e of cand){if(r.length>=n)break;if(usados.has(e.id))continue;usados.add(e.id);r.push(e);}
+      if(r.length<n)for(const e of cand){if(r.length>=n)break;if(r.indexOf(e)>=0)continue;r.push(e);}
+      return r;
+    };
+    return dias.map(d=>{const orden=[];d.grupos.forEach(g=>pick(g,corto?1:2).forEach(e=>orden.push({id:e.id,g,s:3})));return {nombre:d.nombre,grupos:d.grupos,orden};});
+  };
   const dias=asignar(plan.dias);
   const dias_b=plan.dias_b?asignar(plan.dias_b):null;
   const prev=RUT||{};
-  const _gr=await invokeFn("consola-rutina",{body:{action:'guardar',cliente:id,split:nd+" días",dias,dias_b,rotativo:plan.rotativo,slots:5,asign:prev.asign||{},tecnicas:prev.tecnicas||{},swaps:prev.swaps||{}}});
+  const slots=Math.max(3,Math.min(8,Math.round(tiempo/12)));
+  const _gr=await invokeFn("consola-rutina",{body:{action:'guardar',cliente:id,split:nd+" días",dias,dias_b,rotativo:plan.rotativo,slots,asign:prev.asign||{},tecnicas:prev.tecnicas||{},swaps:prev.swaps||{}}});
   if(_gr.error){if(m)m.innerHTML=`<span class="alert">${esc(_gr.error.message)}</span>`;return;}
   const _fr=await invokeFn("consola-rutina",{body:{action:'get',cliente:id}});const fresh={data:(_fr.data&&_fr.data.rutina)||null};
   if(fresh){RUT=fresh;rutRefrescar();}
-  if(m)m.textContent="✓ Rutina generada ("+nd+" días"+(plan.rotativo?", rotativa por semanas":dist?", "+dist:"")+"). Revísala y edítala abajo; luego Guardar rutina.";
+  if(m)m.textContent="✓ Rutina generada ("+nd+" días"+(plan.rotativo?", rotativa por semanas":dist?", "+dist:"")+(corto?", sesión corta ≤45 min: 1 ejercicio por grupo, máquina/polea":"")+"). Revísala y edítala abajo; luego Guardar rutina.";
 }
 // EMPEZAR NUEVO MESOCICLO: tras cambiar la rutina, reinicia al cliente a la semana 1 /
 // bloque 1 (inicio = hoy) para que arranque el plan nuevo desde el principio, en vez de
