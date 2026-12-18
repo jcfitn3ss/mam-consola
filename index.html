@@ -4963,7 +4963,10 @@ async function verCliente(id){
         `</tbody></table></div><div class="muted" style="font-size:11px;margin-top:6px">${_rows.length} ejercicio${_rows.length>1?'s':''} con récord · 1RM estimado = peso × (1 + reps/30).</div>`;
     }
   }
-  let h=avisoCarga+dashCard+rep+reuCard+acompCard+bitCard+recordsCard+`<div class="card" id="progresoCard_${id}" data-tab="progreso"><div class="muted" style="font-size:12px">Cargando progreso…</div></div>`+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(nom)}</h2><button class="sm ghost" onclick="archivarCliente('${id}')">Archivar</button></div>`;
+  // Tarjeta de notificación push (pestaña Perfil, vía clasTab por el título). Manda un
+  // aviso al teléfono del cliente. Solo lectura de alcance: si no tiene token, se avisa.
+  const pushCard=`<div class="card"><h2 style="margin-top:0">Notificación push</h2><div class="muted" style="font-size:12px;margin-bottom:8px">Manda un aviso al teléfono del cliente (necesita la app instalada y permiso de notificaciones). Si no le llega, es que no la tiene o no dio permiso.</div><input id="pushTit_${id}" maxlength="80" placeholder="Título (ej. Sube tus fotos)" style="width:100%;box-sizing:border-box;margin-bottom:6px"><textarea id="pushMsg_${id}" rows="2" maxlength="300" placeholder="Mensaje corto" style="width:100%;box-sizing:border-box"></textarea><div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="sm" onclick="pushEnviarCliente('${id}')">Enviar push</button><span id="pushRes_${id}" class="muted" style="font-size:12px"></span></div></div>`;
+  let h=avisoCarga+dashCard+rep+reuCard+acompCard+bitCard+recordsCard+pushCard+`<div class="card" id="progresoCard_${id}" data-tab="progreso"><div class="muted" style="font-size:12px">Cargando progreso…</div></div>`+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(nom)}</h2><button class="sm ghost" onclick="archivarCliente('${id}')">Archivar</button></div>`;
   h+=`<div class="kv">`+fila("Membresía",susc.data?`${susc.data.estado||''} · ${susc.data.tier||''}`:"—")+`</div>`;
 
   // ---- Atleta (culturismo): SOLO el entrenador decide ----
@@ -5955,7 +5958,7 @@ function hacerColapsables(){
     if(/objetivo|nutrici|macros|refeed|informe mensual|plan de alimentaci|registro.*comida|plan de comidas/.test(t))return 'nutricion';
     if(/progreso f[ií]sico|comparativa|comparaciones|gr[aá]ficas|calendario|pliegues|peso|medidas|fotos/.test(t))return 'progreso';
     if(/reuni|acompa[ñn]am/.test(t))return 'reuniones';
-    if(/contrato|gesti[oó]n interna|atleta|entrenadores|m[oó]dulos|acceso|suscripci|decisi|bit[aá]cora/.test(t))return 'gestion';
+    if(/contrato|gesti[oó]n interna|atleta|entrenadores|m[oó]dulos|acceso|suscripci|decisi|bit[aá]cora|notific|push/.test(t))return 'gestion';
     return 'resumen';};
   const abiertos=window.ACORD_ABIERTOS, conts=[];
   cards.forEach((card)=>{
@@ -7270,6 +7273,20 @@ function rutQuitarDia(di){
   rutRefrescar();$("rutMsg").textContent="Quitaste un día. Puedes Deshacer. Recuerda Guardar rutina.";
 }
 // Split por número de días (espejo de src/domain/entrenamiento.ts plantillaDias).
+// Envía una notificación push a UN cliente desde su ficha. Llama al edge push-enviar
+// (que hace el gate de rol y manda a Expo). Honesto: si el cliente no tiene token, avisa.
+async function pushEnviarCliente(id){
+  const titEl=$("pushTit_"+id),msgEl=$("pushMsg_"+id),res=$("pushRes_"+id);
+  const tit=((titEl&&titEl.value)||'').trim(),msg=((msgEl&&msgEl.value)||'').trim();
+  if(!tit||!msg){if(res)res.innerHTML='<span class="alert">Escribe título y mensaje.</span>';return;}
+  if(res)res.textContent='Enviando…';
+  const {data,error}=await invokeFn('push-enviar',{body:{titulo:tit,cuerpo:msg,user_id:id}});
+  if(error||(data&&data.error)){if(res)res.innerHTML=`<span class="alert">${esc((data&&data.error)||(error&&error.message)||'No se pudo enviar')}</span>`;return;}
+  if((data.con_token||0)===0){if(res)res.innerHTML='<span class="alert">No le llegó: este cliente no tiene la app con push activo.</span>';return;}
+  if((data.enviados_ok||0)===0){if(res)res.innerHTML='<span class="alert">Expo no aceptó el envío. Revísalo o reintenta.</span>';return;}
+  if(res)res.innerHTML=`<span style="color:var(--ok)">Enviado a ${data.enviados_ok} dispositivo(s).</span>`;
+  if(titEl)titEl.value='';if(msgEl)msgEl.value='';
+}
 function plantillaDiasJS(d){
   if(d<=2)return Array.from({length:d},(_,i)=>({nombre:'Cuerpo completo '+(i+1),grupos:['Cuádriceps','Espalda','Pecho','Femoral/Glúteo','Hombro','Core']}));
   if(d===3)return [{nombre:'Empuje',grupos:['Pecho','Hombro','Tríceps']},{nombre:'Jalón',grupos:['Espalda','Bíceps','Core']},{nombre:'Pierna',grupos:['Cuádriceps','Femoral/Glúteo','Core']}];
