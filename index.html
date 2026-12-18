@@ -293,6 +293,7 @@
         <button id="t-contactar" onclick="tab('contactar')">Contactar</button>
         <button id="t-embudo" class="hide" onclick="tab('embudo')">Embudo</button>
         <button id="t-crm" onclick="tab('crm')">Planilla CRM</button>
+        <button id="t-renovaciones" class="hide" onclick="tab('renovaciones')">Renovaciones</button>
         <button id="t-agenda" class="hide" onclick="tab('agenda')">Agenda</button>
         <button id="t-cerrarventa" class="hide" onclick="tab('cerrarventa')">Cerrar venta</button>
         <button id="t-prospecto" onclick="tab('prospecto')">Prospecto (PDF)</button>
@@ -340,6 +341,7 @@
     <div id="v-revision" class="hide"></div>
     <div id="v-riesgo" class="hide"></div>
     <div id="v-crm" class="hide"></div>
+    <div id="v-renovaciones" class="hide"></div>
     <div id="v-recordatorios" class="hide"></div>
     <div id="seguiBar" class="hide" style="display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px;flex-wrap:wrap">
       <button class="segBtn" data-sub="seguimiento" onclick="tab('seguimiento')">Fotos y medidas</button>
@@ -542,7 +544,7 @@ async function logout(){await sb.auth.signOut();location.reload();}
 // Pestañas que viven dentro del menú "Más ▾" (las secundarias).
 // Las que viven dentro del desplegable: al abrir una, el botón toma su nombre.
 const TABS_SEC=["ejercicios","plantillas","alimentos","restaurantes","prospecto"];
-function tab(t){["ruta","clientes","crm","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","sugerencias","interno"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();
+function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","sugerencias","interno"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();
   // "Biblioteca ▾": si la pestaña activa es de la biblioteca, resáltalo y muestra
   // su nombre; si no, vuelve a decir "Biblioteca". Cierra el menú al final.
   const mb=$("masBtn");if(mb){const sec=TABS_SEC.includes(t);mb.classList.toggle("on",sec);const bt=$("t-"+t);mb.textContent=(sec&&bt?bt.textContent:"Biblioteca")+" ▾";}
@@ -838,7 +840,7 @@ const PESTANAS_POR_ROL={
               'salud','prospecto',
               'ejercicios','plantillas','alimentos','restaurantes','comunidad','sugerencias'],
   // Comercial (closer y setter): prospección, el CRM de clientes y el embudo sin plata.
-  comercial:['ruta','agenda','contactar','crm','embudo','contenido'],
+  comercial:['ruta','agenda','contactar','crm','renovaciones','embudo','contenido'],
 };
 let MI_ROL='';
 
@@ -895,7 +897,7 @@ const PESTANAS_POR_MODO={
   servicio:['clientes','crm','seguimiento','llamadas','acompanamiento','cierre','agenda','comunidad','salud',
             // Biblioteca (van dentro del desplegable)
             'ejercicios','plantillas','alimentos','restaurantes','prospecto'],
-  comercial:['ruta','agenda','contactar','crm','embudo','contenido','pagos','finanzas','metricas'],
+  comercial:['ruta','agenda','contactar','crm','renovaciones','embudo','contenido','pagos','finanzas','metricas'],
 };
 // Las de la Biblioteca, que es el único desplegable que queda en la barra.
 const TABS_BIBLIOTECA=['ejercicios','plantillas','alimentos','restaurantes','prospecto'];
@@ -916,7 +918,7 @@ function puedeVer(pestana){
 
 // Deja a la vista solo las pestañas del rol y abre la primera que le toque.
 function aplicarPermisos(){
-  const todas=['ruta','clientes','crm','seguimiento','llamadas','acompanamiento','cierre','pagos','finanzas','embudo','contenido','metricas','contactar','agenda',
+  const todas=['ruta','clientes','crm','renovaciones','seguimiento','llamadas','acompanamiento','cierre','pagos','finanzas','embudo','contenido','metricas','contactar','agenda',
     'ejercicios','plantillas','alimentos','restaurantes','salud','prospecto',
     'comunidad','sugerencias','interno'];
   let primera='';
@@ -3619,6 +3621,59 @@ function crmCSV(){
   const csv=[H,...rows].map(r=>r.map(x=>`"${String(x==null?'':x).replace(/"/g,'""')}"`).join(',')).join('\n');
   const b=new Blob(["﻿"+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='clientes-mam.csv';document.body.appendChild(a);a.click();a.remove();
 }
+
+// ============================================================
+// RENOVACIONES DE PLAN (vista propia, solo lectura)
+// Ordena a los clientes por cuándo se les renueva o termina el plan, usando las
+// fechas Renov. plan / Fin plan que el entrenador lleva a mano en la Planilla CRM
+// (crm.renov_plan / crm.fin_plan). A diferencia del filtro "Por renovar" del CRM,
+// esta vista SÍ muestra las ya vencidas (plan terminado y nadie renovó) y abre la
+// ventana a 30 días para poder retener con tiempo. Las renovaciones automáticas de
+// Apple/Google viven en Pagos; esto es para los planes de cobro manual (mentoría/
+// asesoría). No escribe nada: las fechas se editan en la Planilla CRM.
+// ============================================================
+function guionRenov(nom){
+  return `Hola ${nom}, se acerca la renovación de tu plan conmigo. ¿Lo seguimos? Así te dejo listo el próximo bloque y no pierdes el ritmo que llevas.`;
+}
+async function verRenovaciones(){
+  $("v-renovaciones").innerHTML='<div class="card">Cargando…</div>';
+  const {data,error}=await invokeFn("consola-rutina",{body:{action:'crm'}});
+  if(error){$("v-renovaciones").innerHTML=`<div class="card alert">No se pudo cargar: ${esc((error&&error.message)||'error')}. Recarga la consola (Cmd/Ctrl+Shift+R).</div>`;return;}
+  const cli=((data&&data.clientes)||[]);
+  const conFecha=cli.map(c=>{const cm=c.crm||{};const f=cm.renov_plan||cm.fin_plan||null;return {c,cm,f,d:_crmDiasA(f)};}).filter(x=>x.f&&x.d!=null);
+  const vencidas=conFecha.filter(x=>x.d<0).sort((a,b)=>a.d-b.d);        // más vencida primero
+  const semana  =conFecha.filter(x=>x.d>=0&&x.d<=7).sort((a,b)=>a.d-b.d);
+  const proximas=conFecha.filter(x=>x.d>=8&&x.d<=30).sort((a,b)=>a.d-b.d);
+  const total=vencidas.length+semana.length+proximas.length;
+  const kpi=(n,l,col)=>`<div class="card" style="flex:0 0 auto;padding:8px 14px;min-width:92px"><div style="font-size:20px;font-weight:800;color:${col||'var(--txt)'}">${n}</div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.04em">${l}</div></div>`;
+  const fFec=f=>{const p=(f||'').split('-');return p.length===3?`${p[2]}/${p[1]}`:esc(f||'—');};
+  const dBadge=d=> d<0 ? `<span style="color:var(--rojo);font-weight:700">venció hace ${-d} d</span>`
+                 : d===0 ? `<b style="color:var(--rojo)">vence hoy</b>`
+                 : `<b style="color:${d<=7?'var(--warn)':'var(--txt)'}">en ${d} d</b>`;
+  const fila=x=>{const c=x.c,cm=x.cm;const nom=(c.nombre||'').split(' ')[0]||'';const wl=c.telefono?waLink(c.telefono,guionRenov(nom)):null;
+    return `<tr>
+      <td><b>${esc(c.nombre||c.user_id.slice(0,8))}</b></td>
+      <td class="muted" style="font-size:12px">${esc(cm.producto||'—')}</td>
+      <td class="muted" style="white-space:nowrap;font-size:12px">${fFec(x.f)}</td>
+      <td style="white-space:nowrap">${dBadge(x.d)}</td>
+      <td style="display:flex;gap:6px">${wl?`<a href="${wl}" target="_blank" class="sm" style="background:#25d366;color:#000;text-decoration:none;padding:5px 8px;border-radius:7px;font-weight:700;font-size:11px">WhatsApp</a>`:'<span class="muted" style="font-size:11px">sin tel.</span>'}<button class="sm ghost" onclick="tab('clientes');verCliente('${c.user_id}')">Abrir →</button></td>
+    </tr>`;};
+  const bloque=(titulo,arr,col,vacio)=>`<div class="card"><h2 style="margin-top:0">${titulo} ${arr.length?`<span class="pill" style="background:var(--card2);font-weight:700;color:${col}">${arr.length}</span>`:`<span style="color:var(--ok);font-size:13px">· ${vacio}</span>`}</h2>`+
+    (arr.length?`<table><tr><th>Cliente</th><th>Producto</th><th>Fecha</th><th>Cuándo</th><th></th></tr>${arr.map(fila).join('')}</table>`:'')+`</div>`;
+  let h=`<div class="card"><h2 style="margin-top:0">Renovaciones de plan</h2>
+    <div class="muted" style="font-size:12px;margin-bottom:10px">Clientes ordenados por cuándo se les renueva o termina el plan, según las fechas <b>Renov. plan</b> / <b>Fin plan</b> que llevas en la <b>Planilla CRM</b>. Primero las ya vencidas (plata que se está yendo), luego esta semana y el próximo mes. Renovar es retener. Las renovaciones automáticas de Apple/Google viven en <b>Pagos</b>, no aquí.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${kpi(vencidas.length,'Vencidas','var(--rojo)')}${kpi(semana.length,'Esta semana','var(--warn)')}${kpi(proximas.length,'Próx. 30 días')}</div>
+  </div>`;
+  if(!total){
+    h+=`<div class="card muted" style="font-size:13px">Nadie tiene renovación ni fin de plan en los próximos 30 días (ni vencida). Pon la fecha en la <b>Planilla CRM</b> (columnas Renov. plan / Fin plan) para que el cliente aparezca aquí.</div>`;
+  } else {
+    h+=bloque('Vencidas · retener ya',vencidas,'var(--rojo)','ninguna');
+    h+=bloque('Esta semana',semana,'var(--warn)','ninguna');
+    h+=bloque('Próximos 30 días',proximas,'var(--txt)','ninguna');
+  }
+  $("v-renovaciones").innerHTML=h;
+}
+
 // ============================================================
 // SEGUIMIENTO DE FOTOS Y MEDIDAS (cada 4 semanas)
 // Lista a quién ya se le cumplieron las 4 semanas desde su última foto/medida
