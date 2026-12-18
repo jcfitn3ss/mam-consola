@@ -287,6 +287,7 @@
         <button id="t-seguimiento" onclick="tab('seguimiento')">Seguimiento</button>
         <button id="t-cierre" onclick="tab('cierre')">Cierre de hoy</button>
         <button id="t-comunidad" onclick="tab('comunidad')">Comunidad</button>
+        <button id="t-comunicados" class="hide" onclick="tab('comunicados')">Comunicados</button>
       </div>
       <!-- VENTAS · embudo. -->
       <div class="navGrp" data-grp="ventas"><span class="navLbl">Ventas</span>
@@ -365,6 +366,7 @@
     <div id="v-plantillas" class="hide"></div>
     <div id="v-alimentos" class="hide"></div>
     <div id="v-comunidad" class="hide"></div>
+    <div id="v-comunicados" class="hide"></div>
     <div id="v-sugerencias" class="hide"></div>
     <div id="v-interno" class="hide"></div>
   </div>
@@ -544,7 +546,7 @@ async function logout(){await sb.auth.signOut();location.reload();}
 // Pestañas que viven dentro del menú "Más ▾" (las secundarias).
 // Las que viven dentro del desplegable: al abrir una, el botón toma su nombre.
 const TABS_SEC=["ejercicios","plantillas","alimentos","restaurantes","prospecto"];
-function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","sugerencias","interno"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();
+function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","comunicados","sugerencias","interno"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="comunicados")verComunicados();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();
   // "Biblioteca ▾": si la pestaña activa es de la biblioteca, resáltalo y muestra
   // su nombre; si no, vuelve a decir "Biblioteca". Cierra el menú al final.
   const mb=$("masBtn");if(mb){const sec=TABS_SEC.includes(t);mb.classList.toggle("on",sec);const bt=$("t-"+t);mb.textContent=(sec&&bt?bt.textContent:"Biblioteca")+" ▾";}
@@ -838,7 +840,7 @@ const PESTANAS_POR_ROL={
   // Entrenador: entrenamiento y setteo. Sin finanzas, sin pagos, sin consola interna.
   entrenador:['ruta','clientes','crm','seguimiento','llamadas','acompanamiento','cierre','contactar','agenda','embudo',
               'salud','prospecto',
-              'ejercicios','plantillas','alimentos','restaurantes','comunidad','sugerencias'],
+              'ejercicios','plantillas','alimentos','restaurantes','comunidad','comunicados','sugerencias'],
   // Comercial (closer y setter): prospección, el CRM de clientes y el embudo sin plata.
   comercial:['ruta','agenda','contactar','crm','renovaciones','embudo','contenido'],
 };
@@ -894,7 +896,7 @@ const PESTANAS_POR_MODO={
   // cliente, a quién le toca renovar?" — y renovar es vender. Además el
   // servidor ya le recorta lo clínico al rol comercial, así que es la misma
   // pestaña con la profundidad que cada rol tiene permitida.
-  servicio:['clientes','crm','seguimiento','llamadas','acompanamiento','cierre','agenda','comunidad','salud',
+  servicio:['clientes','crm','seguimiento','llamadas','acompanamiento','cierre','agenda','comunidad','comunicados','salud',
             // Biblioteca (van dentro del desplegable)
             'ejercicios','plantillas','alimentos','restaurantes','prospecto'],
   comercial:['ruta','agenda','contactar','crm','renovaciones','embudo','contenido','pagos','finanzas','metricas'],
@@ -920,7 +922,7 @@ function puedeVer(pestana){
 function aplicarPermisos(){
   const todas=['ruta','clientes','crm','renovaciones','seguimiento','llamadas','acompanamiento','cierre','pagos','finanzas','embudo','contenido','metricas','contactar','agenda',
     'ejercicios','plantillas','alimentos','restaurantes','salud','prospecto',
-    'comunidad','sugerencias','interno'];
+    'comunidad','comunicados','sugerencias','interno'];
   let primera='';
   todas.forEach(t=>{
     const b=$("t-"+t);if(!b)return;
@@ -8113,6 +8115,52 @@ async function borrarAlimento(id){
 }
 
 // PARTE 9: Comunidad / rankings
+// ===== Comunicados: push a TODOS los clientes (broadcast) =====
+// Flujo seguro de 3 pasos: escribir -> ver a cuántos llega (cuenta sin enviar) ->
+// confirmar y enviar. El envío es irreversible (llega al teléfono), por eso se
+// previsualiza el alcance y se pide confirmación con el número delante.
+let BC_COUNT=null;
+function verComunicados(){
+  const el=$("v-comunicados");if(!el)return;
+  BC_COUNT=null;
+  el.innerHTML=`<div class="card" style="max-width:640px">
+    <h2 style="margin-top:0">Comunicados · push a todos</h2>
+    <div class="muted" style="font-size:12px;margin-bottom:10px">Manda un aviso al teléfono de <b>todos</b> los clientes que tengan la app con notificaciones activas. Primero mira a cuántos llega; luego confirmas. No se puede deshacer, así que escríbelo bien.</div>
+    <label class="lbl">Título</label><input id="bcTit" maxlength="80" placeholder="Ej. Nueva función en la app" style="width:100%;box-sizing:border-box">
+    <label class="lbl" style="margin-top:8px">Mensaje</label><textarea id="bcMsg" rows="3" maxlength="300" placeholder="Mensaje corto y claro" style="width:100%;box-sizing:border-box"></textarea>
+    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="sm" onclick="bcContar()">Ver a cuántos llega</button>
+      <span id="bcInfo" class="muted" style="font-size:13px"></span>
+    </div>
+    <div id="bcEnviarWrap" style="margin-top:10px"></div>
+  </div>`;
+}
+async function bcContar(){
+  const tit=((($("bcTit")||{}).value)||'').trim(),msg=((($("bcMsg")||{}).value)||'').trim();
+  const info=$("bcInfo"),wrap=$("bcEnviarWrap");
+  if(wrap)wrap.innerHTML='';BC_COUNT=null;
+  if(!tit||!msg){if(info)info.innerHTML='<span class="alert">Escribe título y mensaje.</span>';return;}
+  if(info)info.textContent='Contando…';
+  const {data,error}=await invokeFn('push-enviar',{body:{soloContar:true,a_todos:true,titulo:tit,cuerpo:msg}});
+  if(error||(data&&data.error)){if(info)info.innerHTML=`<span class="alert">${esc((data&&data.error)||(error&&error.message)||'No se pudo contar')}</span>`;return;}
+  const n=data.con_token||0;BC_COUNT=n;
+  if(n===0){if(info)info.innerHTML='<span class="alert">Ahora mismo no hay nadie con push activo. No hay a quién enviar.</span>';return;}
+  if(info)info.innerHTML=`Llega a <b>${n}</b> cliente(s) con la app activa${data.sin_token?` · ${data.sin_token} sin app no reciben`:''}.`;
+  if(wrap)wrap.innerHTML=`<button class="sm" style="background:var(--rojo)" onclick="bcEnviar()">Enviar a ${n} ahora</button> <span class="muted" style="font-size:12px">Les llega al teléfono. No se puede deshacer.</span>`;
+}
+async function bcEnviar(){
+  const tit=((($("bcTit")||{}).value)||'').trim(),msg=((($("bcMsg")||{}).value)||'').trim();
+  const wrap=$("bcEnviarWrap");
+  if(!tit||!msg)return;
+  if(BC_COUNT==null){if(wrap)wrap.innerHTML='<span class="alert">Primero mira a cuántos llega.</span>';return;}
+  if(!confirm(`Vas a enviar este aviso a ${BC_COUNT} cliente(s). Les llega al teléfono y NO se puede deshacer.\n\nTítulo: ${tit}\n\n¿Enviar ahora?`))return;
+  if(wrap)wrap.innerHTML='Enviando…';
+  const {data,error}=await invokeFn('push-enviar',{body:{a_todos:true,titulo:tit,cuerpo:msg}});
+  if(error||(data&&data.error)){if(wrap)wrap.innerHTML=`<span class="alert">${esc((data&&data.error)||(error&&error.message)||'No se pudo enviar')}</span>`;return;}
+  if(wrap)wrap.innerHTML=`<span style="color:var(--ok)">Enviado: ${data.enviados_ok||0} de ${data.tokens||0} dispositivo(s)${data.sin_token?` · ${data.sin_token} sin app no recibieron`:''}.</span>`;
+  BC_COUNT=null;
+  const t=$("bcTit"),m=$("bcMsg");if(t)t.value='';if(m)m.value='';
+}
 async function verComunidad(){
   $("v-comunidad").innerHTML='<div class="card">Cargando…</div>';
   const [rec,pts,intt]=await Promise.all([
