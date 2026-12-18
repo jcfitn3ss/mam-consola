@@ -74,6 +74,11 @@
   .navLbl{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:700;opacity:.6;margin:13px 0 4px;padding:0 10px}
   .navGrp:first-child .navLbl{margin-top:2px}
   .navGrp.hide{display:none}
+  /* Fase 3: secciones colapsables. Clic en la etiqueta pliega/despliega sus botones. */
+  .navLbl{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;user-select:none}
+  .navLbl::after{content:"\25BE";font-size:9px;font-weight:700;opacity:.8}
+  .navGrp.col .navLbl::after{content:"\25B8"}
+  .navGrp.col button{display:none}
   #buildVer{margin-top:14px!important;opacity:.6}
   @media(max-width:760px){
     #app{padding-left:0}
@@ -941,7 +946,34 @@ function aplicarPermisos(){
     var vis=Array.prototype.some.call(g.querySelectorAll('button'),function(b){return !b.classList.contains('hide');});
     g.classList.toggle('hide',!vis);
   });
+  initNavCol();
   return primera;
+}
+
+// Fase 3: secciones del nav colapsables. Clic en la etiqueta del área pliega/despliega
+// sus botones; el estado se recuerda en localStorage. El área del botón activo se deja
+// siempre abierta (para no esconder dónde estás). No toca ids ni tab()/aplicarPermisos.
+function initNavCol(){
+  const nav=document.querySelector('.nav'); if(!nav)return;
+  let guard;
+  try{ guard=new Set(JSON.parse(localStorage.getItem('navColapsadas')||'[]')); }catch(e){ guard=new Set(); }
+  nav.querySelectorAll('.navGrp').forEach(function(g){
+    const k=g.getAttribute('data-grp'); if(!k)return;
+    g.classList.toggle('col', guard.has(k));
+    const lbl=g.querySelector('.navLbl');
+    if(lbl && !lbl.dataset.colBound){
+      lbl.dataset.colBound='1';
+      lbl.addEventListener('click',function(){
+        const col=g.classList.toggle('col');
+        let s; try{ s=new Set(JSON.parse(localStorage.getItem('navColapsadas')||'[]')); }catch(e){ s=new Set(); }
+        if(col)s.add(k); else s.delete(k);
+        try{ localStorage.setItem('navColapsadas', JSON.stringify(Array.from(s))); }catch(e){}
+      });
+    }
+  });
+  // El área que contiene el botón activo se deja abierta (visual, no se persiste).
+  const on=nav.querySelector('button.on');
+  if(on){ const g=on.closest('.navGrp'); if(g)g.classList.remove('col'); }
 }
 
 // ---- Menú de perfil: modo de trabajo, "ver como" y salir ----
