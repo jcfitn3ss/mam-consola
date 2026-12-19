@@ -344,7 +344,7 @@
     <div id="v-crm" class="hide"></div>
     <div id="v-renovaciones" class="hide"></div>
     <div id="v-recordatorios" class="hide"></div>
-    <div id="seguiBar" class="hide" style="display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px;flex-wrap:wrap">
+    <div id="seguiBar" style="display:none;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px;flex-wrap:wrap">
       <button class="segBtn" data-sub="seguimiento" onclick="tab('seguimiento')">Fotos y medidas</button>
       <button class="segBtn" data-sub="acompanamiento" onclick="tab('acompanamiento')">Acompañamiento</button>
       <button class="segBtn" data-sub="llamadas" onclick="tab('llamadas')">Llamadas</button>
@@ -556,7 +556,7 @@ function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","ri
   // y mantiene marcado el botón del nav. Las 3 vistas (v-*) quedan intactas.
   const SEGUI=['seguimiento','acompanamiento','llamadas'];
   const _sb=$("seguiBar");
-  if(_sb){const dentro=SEGUI.includes(t); _sb.classList.toggle('hide',!dentro);
+  if(_sb){const dentro=SEGUI.includes(t); _sb.style.display=dentro?'flex':'none'; // inline display, no .hide: el style inline ganaba contra la clase y la barra quedaba siempre visible (incluso en la ficha).
     if(dentro){const _tb=$("t-seguimiento"); if(_tb)_tb.classList.add('on');
       _sb.querySelectorAll('.segBtn').forEach(b=>b.classList.toggle('on',b.getAttribute('data-sub')===t));}}
 }
@@ -4964,6 +4964,7 @@ async function verCliente(id){
         _rows.map(r=>`<tr><td><b>${esc(cap(r.nombre))}</b></td><td style="white-space:nowrap">${pU(r.pMax)} ${U_PESO} × ${r.pReps}</td><td style="white-space:nowrap"><b>${pU(r.eMax)} ${U_PESO}</b></td><td class="muted" style="white-space:nowrap;font-size:12px">${_fc(r.eFecha)}</td></tr>`).join('')+
         `</tbody></table></div><div class="muted" style="font-size:11px;margin-top:6px">${_rows.length} ejercicio${_rows.length>1?'s':''} con récord · 1RM estimado = peso × (1 + reps/30).</div>`;
     }
+    recordsCard+='</div>'; // CIERRA la .card. Sin esto el <div class="card"> quedaba abierto y el navegador anidaba DENTRO de Récords todo lo que venía después (push, Progreso/fotos/medidas/peso, nombre y el resto de la ficha), dejando la pestaña Progreso en blanco.
   }
   // Tarjeta de notificación push (pestaña Perfil, vía clasTab por el título). Manda un
   // aviso al teléfono del cliente. Solo lectura de alcance: si no tiene token, se avisa.
@@ -5748,6 +5749,7 @@ async function verCliente(id){
 }
 // ===== Progreso del cliente: gráfica de PESO + OBJETIVO mensual (solo entrenador) + CALENDARIO =====
 let PROG_MES={}; // user_id -> 'YYYY-MM' visible en el calendario
+let PROG_DATA={}; // user_id -> datos de progreso cacheados (toggles de rango sin re-consultar). Sin esto, verProgreso lanzaba ReferenceError y Progreso salía en blanco.
 async function verProgreso(id){
   const cont=document.getElementById('progresoCard_'+id); if(!cont)return;
   const mes=PROG_MES[id]||(new Date()).toISOString().slice(0,7);
