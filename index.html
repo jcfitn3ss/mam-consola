@@ -5296,7 +5296,7 @@ async function verCliente(id){
     </div>
     <div class="muted" style="font-size:12px;margin:-2px 0 8px;padding-left:2px">Equipo del cliente: <b>${(plan.equipo&&plan.equipo.length)?esc(plan.equipo.join(', ')):'Gimnasio completo (sin restricción)'}</b>${+plan.tiempo?` · declaró <b>${+plan.tiempo} min</b> por sesión`:''}. Se toma del cuestionario; ajústalo arriba si hace falta.</div>
     ${RUT&&RUT.rotativo?`<div class="muted" style="font-size:12px;border-left:3px solid var(--rojo);padding:6px 10px;margin-bottom:8px">Rutina <b>rotativa por semanas</b> (3 días seguidos): abajo editas la <b>semana A</b> (2 inferior + 1 superior); la semana B (2 superior + 1 inferior) se alterna sola en la app.</div>`:''}
-    ${rutGruposHTML()}<div id="editorRut">${editorRutinaHTML()}</div>`;
+    <div id="rutGrupos">${rutGruposHTML()}</div><div id="editorRut">${editorRutinaHTML()}</div>`;
   if(RUT&&RUT.dias){
     // "Empezar nuevo mesociclo" SOLO se habilita si el cliente ya TERMINÓ su mesociclo
     // (semana en curso >= semanas del plan). Evita reiniciar por error a mitad de plan. (JC 2026-10-16)
@@ -7202,7 +7202,7 @@ function syncEditorAMemoria(){
   RUT.tecnicas=RUT.tecnicas||{};
   document.querySelectorAll(".rutTec").forEach(s=>{const di=+s.dataset.d,ii=+s.dataset.i;const it=RUT.dias[di]&&RUT.dias[di].orden&&RUT.dias[di].orden[ii];if(it){const key=di+"|"+it.id;if(s.value&&s.value!=="normal")RUT.tecnicas[key]=s.value;else delete RUT.tecnicas[key];}});
 }
-function rutRefrescar(){const el=$("editorRut");if(el)el.innerHTML=editorRutinaHTML();}
+function rutRefrescar(){const el=$("editorRut");if(el)el.innerHTML=editorRutinaHTML();const g=$("rutGrupos");if(g)g.innerHTML=rutGruposHTML();}
 // Panel: VOLUMEN semanal por grupo muscular. Muestra las series actuales por grupo
 // y deja SUBIR/BAJAR con botones (+2/-2) o escribiendo la meta; al Distribuir, reparte
 // esas series entre los ejercicios de ese grupo. Es el control central de volumen.
