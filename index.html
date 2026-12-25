@@ -323,6 +323,10 @@
         <button id="t-finanzas" class="hide" onclick="tab('finanzas')">Finanzas</button>
         <button id="t-salud" class="hide" onclick="tab('salud')">Salud de datos</button>
       </div>
+      <!-- MAM · crecimiento de la app (adquisición, activación, retención). Solo dueño. -->
+      <div class="navGrp" data-grp="mam"><span class="navLbl">MAM</span>
+        <button id="t-crecimiento" class="hide" onclick="tab('crecimiento')">Crecimiento app</button>
+      </div>
       <!-- Sugerencias y Mejorar consola no son pestañas de trabajo: viven en el
            menú de perfil. Los botones siguen aquí (ocultos) porque `tab()` y
            `aplicarPermisos` los buscan por id. -->
@@ -369,6 +373,7 @@
     <div id="v-contenido" class="hide"></div>
     <div id="v-metricas" class="hide"></div>
     <div id="v-salud" class="hide"></div>
+    <div id="v-crecimiento" class="hide"></div>
     <div id="v-prospecto" class="hide"></div>
     <div id="v-restaurantes" class="hide"></div>
     <div id="v-ejercicios" class="hide"></div>
@@ -555,7 +560,7 @@ async function logout(){await sb.auth.signOut();location.reload();}
 // Pestañas que viven dentro del menú "Más ▾" (las secundarias).
 // Las que viven dentro del desplegable: al abrir una, el botón toma su nombre.
 const TABS_SEC=["ejercicios","plantillas","alimentos","restaurantes","prospecto"];
-function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","comunicados","sugerencias","interno"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="comunicados")verComunicados();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();
+function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","comunicados","sugerencias","interno","crecimiento"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="comunicados")verComunicados();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();if(t==="crecimiento")verCrecimiento();
   // "Biblioteca ▾": si la pestaña activa es de la biblioteca, resáltalo y muestra
   // su nombre; si no, vuelve a decir "Biblioteca". Cierra el menú al final.
   const mb=$("masBtn");if(mb){const sec=TABS_SEC.includes(t);mb.classList.toggle("on",sec);const bt=$("t-"+t);mb.textContent=(sec&&bt?bt.textContent:"Biblioteca")+" ▾";}
@@ -624,6 +629,74 @@ async function archivarDup(id,btn){
   toast('Cuenta archivada.','ok');verSalud();
 }
 // ---- SALUD DE DATOS: huecos por cliente (sin plan/rutina/objetivo/altura, etc.) ----
+// ───────── CRECIMIENTO APP (área MAM) ─────────
+// Tablero de adquisición/activación/retención de la app. Solo lectura: lee del RPC
+// crecimiento_metricas() (gateado a entrenador). No toca la app ni su OTA.
+async function verCrecimiento(){
+  const cont=$("v-crecimiento"); if(!cont) return;
+  cont.innerHTML='<div class="card">Cargando crecimiento…</div>';
+  const {data,error}=await sb.rpc('crecimiento_metricas');
+  if(error){cont.innerHTML='<div class="card"><div class="alert">No se pudo cargar el tablero: '+esc(error.message)+'</div></div>';return;}
+  const m=data||{};
+  const reg=+m.registrados||0, uso=+m.usaron_1vez||0, a30=+m.activo_30d||0, a7=+m.activo_7d||0, nunca=+m.nunca_usaron||0, n30=+m.nuevos_30d||0, n7=+m.nuevos_7d||0;
+  const pct=(n,d)=>d?Math.round(n*100/d):0;
+  const subs=Array.isArray(m.subs)?m.subs:[];
+  const APP_TIERS=['publico','fundador','programa','publico_anual'];
+  const pagan=subs.filter(s=>s.estado==='activa'&&APP_TIERS.indexOf(s.tier)>=0).reduce((a,s)=>a+(+s.n||0),0);
+  const kpis=[
+    statTile(reg,'Registrados',''),
+    statTile(a30,'Activos 30d (MAU)', a30<reg*0.3?'var(--warn)':'var(--ok)'),
+    statTile(a7,'Activos 7d',''),
+    statTile(n30,'Nuevos 30d', n30<10?'var(--rojo2)':'var(--ok)', '', n7+' en 7d'),
+    statTile(pagan,'Pagando app','var(--ok)')
+  ].join('');
+  const pasos=[
+    ['Registrados',reg,'var(--muted)'],
+    ['Usaron la app ≥1 vez',uso,uso<reg*0.6?'var(--warn)':'var(--ok)'],
+    ['Activos 30 días',a30,'var(--rojo)'],
+    ['Activos 7 días',a7,'var(--rojo2)']
+  ];
+  const funnel=pasos.map(p=>{
+    const w=pct(p[1],reg);
+    return `<div style="display:grid;grid-template-columns:180px 54px 1fr;align-items:center;gap:10px;margin:6px 0">
+      <div class="muted" style="font-size:13px">${esc(p[0])}</div>
+      <div style="font-weight:800;font-variant-numeric:tabular-nums">${p[1]}</div>
+      <div><div class="bar" style="height:14px"><i style="width:${w}%;background:${p[2]}"></i></div><div class="muted" style="font-size:11px;margin-top:2px">${w}% del registro</div></div>
+    </div>`;
+  }).join('');
+  const co=Array.isArray(m.cohortes)?m.cohortes:[];
+  const coRows=co.map(c=>{
+    const act=pct(c.activaron,c.registrados), ret=pct(c.activos_hoy,c.registrados);
+    return `<tr><td>${esc(c.mes)}</td><td style="text-align:right">${c.registrados}</td>
+      <td style="text-align:right">${c.activaron} <span class="muted">(${act}%)</span></td>
+      <td style="text-align:right">${c.activos_hoy} <span style="color:${ret<15?'var(--bad)':'var(--ok)'}">(${ret}%)</span></td></tr>`;
+  }).join('');
+  const subRows=subs.map(s=>`<tr><td>${esc(s.tier)}</td><td>${esc(s.estado)}</td><td style="text-align:right">${s.n}</td></tr>`).join('');
+  cont.innerHTML=`
+  <div class="appbar"><div><h2 style="margin:0">Crecimiento app</h2><div class="muted" style="font-size:12px">Adquisición · activación · retención de Músculo al Máximo. Solo lectura.</div></div></div>
+  <div class="statRow">${kpis}</div>
+  <div class="card">
+    <h3 style="margin-top:0">Embudo de activación</h3>
+    ${funnel}
+    <div style="margin-top:12px;border:1px solid var(--rojo);background:var(--rojoSoft);border-radius:10px;padding:11px 13px">
+      <b style="color:var(--rojo2)">${pct(nunca,reg)}% se registra y nunca usa la app.</b>
+      <span class="muted"> ${nunca} de ${reg} no registraron ni un entreno ni una comida. El hueco más grande es la activación del primer uso, no la retención.</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Retención por cohorte (mes de registro)</h3>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">De cada mes: cuántos se registraron, cuántos llegaron a usar la app y cuántos siguen activos hoy. Caídas bruscas = tráfico de baja calidad ese mes.</div>
+    <table class="data"><thead><tr><th>Mes</th><th style="text-align:right">Registrados</th><th style="text-align:right">Activaron</th><th style="text-align:right">Activos hoy</th></tr></thead><tbody>${coRows||'<tr><td colspan="4" class="muted">Sin datos.</td></tr>'}</tbody></table>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Suscripciones por tier</h3>
+    <table class="data"><thead><tr><th>Tier</th><th>Estado</th><th style="text-align:right">N</th></tr></thead><tbody>${subRows}</tbody></table>
+  </div>
+  <div class="card" style="border-color:var(--warn)">
+    <b style="color:var(--warn)">Falta la atribución de origen.</b>
+    <div class="muted" style="font-size:12px;margin-top:4px">Hoy no sabemos de dónde viene cada registro (pauta vs orgánico vs referido): el perfil no guarda UTM/fuente. Solo se infiere por fecha (ej. el pico de septiembre que no activó). Para medir CAC real por campaña hay que capturar la fuente en el registro o conectar Meta Ads + RevenueCat. Próximo paso del área MAM.</div>
+  </div>`;
+}
 async function verSalud(){
   $("v-salud").innerHTML='<div class="card">Analizando la salud de datos de tus clientes…</div>';
   const {data,error}=await invokeFn("salud-datos",{body:{}});
@@ -954,6 +1027,9 @@ function aplicarPermisos(){
   // y para los dueños. No depende del rol/modo, así que se resuelve aparte.
   const _cv=$("t-cerrarventa");
   if(_cv)_cv.classList.toggle('hide', !((MIID==='86b27fbd-f5e8-4ada-a9ab-d9ab63162a8f')||(MI_ROL==='dueno')));
+  // "Crecimiento app" (área MAM): tablero de adquisición/activación. Solo dueño.
+  const _cr=$("t-crecimiento");
+  if(_cr)_cr.classList.toggle('hide', MI_ROL!=='dueno');
   // Oculta la etiqueta de un área si el rol no deja ver ninguno de sus botones.
   document.querySelectorAll('.nav .navGrp').forEach(function(g){
     var vis=Array.prototype.some.call(g.querySelectorAll('button'),function(b){return !b.classList.contains('hide');});
