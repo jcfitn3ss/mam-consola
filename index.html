@@ -9093,7 +9093,7 @@ const ROL_QUE_VE={
 
 async function verEquipo(){
   const cont=$("v-interno");if(!cont)return;
-  const r=await invokeFn('consola-rutina',{body:{action:'equipo'}});
+  const r=await invokeFn('consola-rutina',{body:{action:'equipo',cliente:'_'}}); // cliente placeholder: el edge exige 'cliente' para toda acción fuera de su lista blanca y 'equipo' quedó fuera de ella; el handler de 'equipo' lo ignora. (Arreglo de raíz = añadir 'equipo' a la lista blanca del edge.)
   if(r.error){cont.insertAdjacentHTML('afterbegin','<div class="card"><div class="alert">No se pudo cargar el equipo: '+esc(r.error.message)+'</div></div>');return;}
   const eq=(r.data&&r.data.equipo)||[],yo=r.data.yo;
   const opciones=(actual)=>['dueno','entrenador','comercial',''].map(v=>`<option value="${v}"${(actual||'')===v?' selected':''}>${v?ROL_NOMBRE[v]:'Sin acceso'}</option>`).join('');
@@ -9126,7 +9126,7 @@ async function verEquipo(){
 async function cambiarRol(uid,rol){
   if(!await confirmar('¿Cambiar el acceso de esta persona a "'+rol+'"? Afecta de inmediato lo que puede ver y hacer en la consola.')){verEquipo();return;}
   const m=$("eqMsg");if(m){m.textContent='Guardando…';m.style.color='';}
-  const r=await invokeFn('consola-rutina',{body:{action:'equipo_rol',user_id:uid,rol_consola:rol}});
+  const r=await invokeFn('consola-rutina',{body:{action:'equipo_rol',user_id:uid,rol_consola:rol,cliente:'_'}}); // cliente placeholder: misma guardia del edge; el handler de 'equipo_rol' usa user_id, no cliente.
   if(r.error){if(m){m.textContent='No se guardó: '+r.error.message;m.style.color='var(--rojo2)';}return;}
   await verEquipo();
   const m2=$("eqMsg");if(m2){m2.textContent='Listo. La persona lo ve la próxima vez que entre.';m2.style.color='var(--ok)';}
