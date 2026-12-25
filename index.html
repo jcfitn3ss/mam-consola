@@ -301,14 +301,11 @@
       <!-- VENTAS · embudo. -->
       <div class="navGrp" data-grp="ventas"><span class="navLbl">Ventas</span>
         <button id="t-contactar" onclick="tab('contactar')">Contactar</button>
-        <button id="t-embudo" class="hide" onclick="tab('embudo')">Embudo</button>
         <button id="t-crm" onclick="tab('crm')">Planilla CRM</button>
         <button id="t-renovaciones" class="hide" onclick="tab('renovaciones')">Renovaciones</button>
         <button id="t-agenda" class="hide" onclick="tab('agenda')">Agenda</button>
         <button id="t-cerrarventa" class="hide" onclick="tab('cerrarventa')">Cerrar venta</button>
         <button id="t-prospecto" onclick="tab('prospecto')">Prospecto (PDF)</button>
-        <button id="t-contenido" class="hide" onclick="tab('contenido')">Contenido</button>
-        <button id="t-metricas" class="hide" onclick="tab('metricas')">Métricas</button>
       </div>
       <!-- BIBLIOTECA · antes era el desplegable "Biblioteca", ahora grupo visible. -->
       <div class="navGrp" data-grp="biblioteca"><span class="navLbl">Biblioteca</span>
@@ -321,11 +318,15 @@
       <div class="navGrp" data-grp="direccion"><span class="navLbl">Dirección</span>
         <button id="t-pagos" onclick="tab('pagos')">Pagos</button>
         <button id="t-finanzas" class="hide" onclick="tab('finanzas')">Finanzas</button>
+        <button id="t-metricas" class="hide" onclick="tab('metricas')">Métricas</button>
         <button id="t-salud" class="hide" onclick="tab('salud')">Salud de datos</button>
       </div>
-      <!-- MAM · crecimiento de la app (adquisición, activación, retención). Solo dueño. -->
-      <div class="navGrp" data-grp="mam"><span class="navLbl">MAM</span>
+      <!-- CRECIMIENTO · traer y activar usuarios de la app: contenido para descargas,
+           embudo/marketing y métricas de crecimiento (adquisición, activación, retención). Solo dueño. -->
+      <div class="navGrp" data-grp="crecimiento"><span class="navLbl">Crecimiento</span>
         <button id="t-crecimiento" class="hide" onclick="tab('crecimiento')">Crecimiento app</button>
+        <button id="t-contenido" class="hide" onclick="tab('contenido')">Contenido</button>
+        <button id="t-embudo" class="hide" onclick="tab('embudo')">Embudo</button>
       </div>
       <!-- Sugerencias y Mejorar consola no son pestañas de trabajo: viven en el
            menú de perfil. Los botones siguen aquí (ocultos) porque `tab()` y
