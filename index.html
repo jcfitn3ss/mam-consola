@@ -849,7 +849,7 @@ async function verPagos(){
   // ---- FASE 3: Prueba 7 días → a convertir (vender la app) ----
   const pruebas=(seg.lista||[]).filter(x=>x.seg==='prueba');
   const diasRest=(tf)=>{if(!tf)return null;const d=Math.ceil((new Date(tf)-new Date())/864e5);return d;};
-  const guionVenta=(nom)=>`Hola ${nom}, ¿cómo vas con la prueba de Músculo al Máximo? Cuéntame qué te ha parecido. Si quieres seguir con tu plan, rutina y seguimiento sin interrupción, actívala aquí y no pierdes tu progreso`;
+  const guionVenta=(nom)=>`${nom}, ¿qué más? Soy Ian, el que trabaja con Juan Camilo. ¿Cómo vas con tu prueba? Cuéntame qué te ha parecido. Si quieres seguir con tu plan, rutina y seguimiento sin cortes, la activas aquí y no pierdes tu avance.`;
   let prH=`<div class="card" data-pg="cobrar" style="border:1px solid ${pruebas.length?'var(--warn)':'var(--ok)'}"><h2 style="margin-top:0">Prueba 7 días — a convertir ${pruebas.length?`<span class="pill" style="background:rgba(224,184,74,.18);color:var(--warn);font-weight:700">${pruebas.length}</span>`:'<span style="color:var(--ok);font-size:13px">· ninguno</span>'}</h2>`;
   if(pruebas.length){
     prH+=`<div class="muted" style="font-size:12px;margin-bottom:8px">Estas personas están en prueba. La idea es <b>venderles la app</b> antes de que venza. Ordenadas por menos días restantes.</div>`;
@@ -2870,10 +2870,10 @@ function cuSegmento(i){
 // Editables por el equipo (se guardan en crm_config); estos son los de fábrica.
 const SEG_ET={no_descargo:'No descargó',prueba:'Prueba',regalo:'Regalo sin canjear',vencido:'Winback',rutina:'Rutina regalo'};
 const GUION_TXT_DEFAULT={
-  no_descargo:'Hola [nombre], soy Miguel del equipo de Juan. ¿Cómo vas? Vi que te interesó entrenar con nosotros y quería saludarte.',
-  prueba:'Hola [nombre], soy Miguel del equipo de Juan. ¿Cómo te ha ido con la app estos días?',
-  regalo:'Hola [nombre], soy Miguel del equipo de Juan. Te escribo porque te dejé un acceso separado y no quiero que se te pase. ¿Te cuento?',
-  vencido:'Hola [nombre], soy Miguel del equipo de Juan. ¿Cómo has estado? Hace un tiempo entrenaste con nosotros y quería saber cómo vas.',
+  no_descargo:'[nombre], ¿qué más? Soy Ian, el que trabaja con Juan Camilo. Cuéntame qué quieres cambiar de tu físico estos meses y cómo vienes entrenando, y te digo por dónde arrancaría yo contigo.',
+  prueba:'[nombre], ¿qué más? Soy Ian, el que trabaja con Juan Camilo. ¿Cómo te ha ido con la app estos días? Cuéntame qué has probado y si algo no te ha cuadrado, para echarte la mano.',
+  regalo:'[nombre], ¿qué más? Soy Ian, el que trabaja con Juan Camilo. Te dejé un acceso aparte y no quiero que se te pase. ¿Te paso el paso a paso para que lo estrenes hoy?',
+  vencido:'[nombre], ¿qué más? Soy Ian, el que trabaja con Juan Camilo. Hace un tiempo entrenabas con nosotros y me quedé pensando en cómo vas. ¿Retomamos donde lo dejaste?',
   rutina:'Aparte de la rutina, hay algo más que te cueste en tu proceso? Te pregunto porque estamos abriendo 5 espacios de consultoría gratuita con Juan y podríamos abordar eso en la llamada'
 };
 function guionTxt(seg){ const g=window.CU_GUIONES||{}; return g[seg]||GUION_TXT_DEFAULT[seg]||GUION_TXT_DEFAULT.no_descargo; }
@@ -3275,7 +3275,7 @@ function renderContactar(){
   h+=`<div class="card" id="cu_lista">${barra}<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap"><div class="muted" style="font-size:12px">Mostrando ${items.length} de ${data.total}${data.total>items.length?' — afina con el buscador o un grupo':''}.</div><button class="sm ghost" style="font-size:11px" onclick="cuSelVisibles()">Seleccionar los ${items.length} visibles</button></div>`;
   for(const i of items){
     const primerNom=(i.nombre||'').split(' ')[0]||'';
-    const msg=`Hola ${primerNom}, soy del equipo de Juan Camilo. ¿Cómo vas?`;
+    const msg=`${primerNom}, ¿qué más? Soy Ian, el que trabaja con Juan Camilo.`;
     const wl=i.telefono?waLink(i.telefono,msg):null;
     const niv=i.nivel==='Caliente'?chip('Caliente','rgba(226,59,59,.18)'):i.nivel==='Templado'?chip('Templado','rgba(217,162,27,.14)'):chip('Frío');
     const sig=(t,ok)=>`<span class="pill" style="font-size:10px;background:${ok?'rgba(63,184,79,.16)':'var(--card2)'};color:${ok?'var(--ok)':'var(--muted)'}">${esc(t)}</span>`;
@@ -3460,7 +3460,7 @@ function renderContactar(){
 function waLead(o){
   const arr=window.CU_ALL||[];
   const it=arr.find(x=>(o.id&&x.id===o.id)||(o.email&&String(x.email||'').toLowerCase()===String(o.email||'').toLowerCase()));
-  const msg=it?cuMensaje(it):('Hola '+((o.nombre||'').split(' ')[0])+', soy del equipo de Juan Camilo.');
+  const msg=it?cuMensaje(it):(((o.nombre||'').split(' ')[0])+', ¿qué más? Soy Ian, el que trabaja con Juan Camilo.');
   const wl=waLink(o.telefono,msg); if(wl)window.open(wl,'_blank');
   // Si no tenía estado, pasa a "contactado"; si ya tenía, no lo pisamos (undefined).
   const nuevoEstado=(it&&it.contacto_estado)?undefined:'contactado';
