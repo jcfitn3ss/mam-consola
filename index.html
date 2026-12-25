@@ -7128,7 +7128,7 @@ function renderImportPrev(cli){
   let h="";
   IMPORT_DIAS.forEach(d=>{
     h+=`<div style="margin:8px 0"><b>${esc(d.nombre)}</b> <span class="muted">(${esc((d.grupos||[]).join(", "))})</span>`;
-    (d.ejercicios||[]).forEach(e=>{ h+=`<div class="fila"><span>${esc(e.nombre)}</span><span class="muted">${e.series}x ${e.rep_min}-${e.rep_max} · RIR ${e.rir}${e.tecnica&&e.tecnica!=='normal'?' · '+esc(e.tecnica):''}</span></div>`; });
+    (d.ejercicios||[]).forEach(e=>{ h+=`<div class="fila"><span>${esc(e.nombre)}</span><span class="muted">${e.series}x ${fmtReps(e.rep_min,e.rep_max)} · RIR ${e.rir}${e.tecnica&&e.tecnica!=='normal'?' · '+esc(e.tecnica):''}</span></div>`; });
     h+=`</div>`;
   });
   const nNew=IMPORT_UNIQ.filter(u=>u.sel==='__new__').length;
@@ -7212,21 +7212,54 @@ function rutSeriesPorGrupo(){
   (RUT.dias||[]).forEach(d=>(d.orden||[]).forEach(it=>{const e=EJ.find(x=>String(x.id)===String(it.id))||{};const g=e.grupo||it.g||'Otros';const s=(it.s!=null&&it.s!=='')?(+it.s||0):3;cur[g]=(cur[g]||0)+s;nEx[g]=(nEx[g]||0)+1;}));
   return {cur,nEx};
 }
+// Reps como texto: si min=max (o falta uno) muestra solo el número; si hay
+// rango, "min a max". Nunca "10 a 10". Usado en toda la consola.
+function fmtReps(mn,mx){
+  const a=(mn===''||mn==null)?null:+mn, b=(mx===''||mx==null)?null:+mx;
+  if(a==null&&b==null)return '—';
+  if(a!=null&&b!=null)return a===b?String(a):(a<b?a+' a '+b:b+' a '+a);
+  return String(a!=null?a:b);
+}
+// Orden por zona del cuerpo (empuje/jalón/pierna/core) para que los músculos
+// queden agrupados y alineados, en vez de orden alfabético.
+const VOL_ZONAS=[
+  ['Empuje',['Pecho','Hombro','Hombros','Tríceps']],
+  ['Jalón',['Espalda','Dorsal','Bíceps']],
+  ['Pierna',['Cuádriceps','Femoral/Glúteo','Isquiosurales','Glúteo','Glúteo medio','Aductor','Aductores','Abductores','Pantorrilla']],
+  ['Core',['Core','Abdomen','Cuello']],
+];
+function volZona(g){for(let z=0;z<VOL_ZONAS.length;z++){const i=VOL_ZONAS[z][1].indexOf(g);if(i>=0)return{z,i};}return{z:VOL_ZONAS.length,i:0};}
+function volColor(s){return s<10?'var(--warn)':s>20?'var(--rojo2)':'var(--ok)';}
 function rutGruposHTML(){
   if(!RUT||!RUT.dias)return '';
   const {cur,nEx}=rutSeriesPorGrupo();
-  const groups=Object.keys(nEx).sort();if(!groups.length)return '';
-  const row=g=>`<div style="display:flex;align-items:center;gap:6px;background:#14141b;border-radius:8px;padding:6px 8px">
-      <span style="font-size:12px;min-width:104px">${esc(g)} <span class="muted" style="font-size:10px">${nEx[g]} ej · <b style="color:var(--txt)">${cur[g]}</b> series</span></span>
-      <button class="sm ghost" onclick="rutBump('${esc(g)}',-2)" title="Bajar 2 series" style="padding:2px 8px;margin:0">−</button>
-      <input type="number" class="rutGrp" data-g="${esc(g)}" value="${cur[g]}" style="width:56px;text-align:center;margin:0">
-      <button class="sm ghost" onclick="rutBump('${esc(g)}',2)" title="Subir 2 series" style="padding:2px 8px;margin:0">+</button>
-    </div>`;
-  return `<div style="border:1px solid var(--rojo);border-radius:8px;padding:12px;margin-bottom:14px;background:rgba(181,23,24,0.05)">
+  const groups=Object.keys(nEx);if(!groups.length)return '';
+  // Ordena por zona y, dentro de la zona, por el orden definido (alfabético el resto).
+  groups.sort((a,b)=>{const za=volZona(a),zb=volZona(b);return za.z-zb.z||za.i-zb.i||a.localeCompare(b,'es');});
+  const MAXV=22; // tope visual de la barra de volumen
+  const row=g=>{const s=cur[g]||0,w=Math.min(100,Math.round(s/MAXV*100));return `<div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g)}<span class="muted" style="display:block;font-size:10px;line-height:1.2">${nEx[g]} ejercicio${nEx[g]>1?'s':''}</span></div>
+      <div style="font-weight:700;text-align:right;font-variant-numeric:tabular-nums;font-size:15px">${s}</div>
+      <div style="height:8px;border-radius:5px;background:#26232c;position:relative;overflow:hidden"><span style="position:absolute;top:0;bottom:0;left:0;width:${w}%;background:${volColor(s)};border-radius:5px"></span></div>
+      <div style="display:flex;align-items:center;gap:5px;justify-self:end">
+        <button class="sm ghost" onclick="rutBump('${esc(g)}',-2)" title="Bajar 2 series" style="width:26px;height:26px;padding:0;margin:0">−</button>
+        <input type="number" class="rutGrp" data-g="${esc(g)}" value="${s}" style="width:50px;height:26px;text-align:center;margin:0">
+        <button class="sm ghost" onclick="rutBump('${esc(g)}',2)" title="Subir 2 series" style="width:26px;height:26px;padding:0;margin:0">+</button>
+      </div>`;};
+  let body='',zAct=-1,tot=0;
+  groups.forEach(g=>{const z=volZona(g).z;tot+=cur[g]||0;if(z!==zAct){zAct=z;const nom=VOL_ZONAS[z]?VOL_ZONAS[z][0]:'Otros';body+=`<div style="grid-column:1/-1;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:6px">${nom}</div>`;}body+=row(g);});
+  return `<div style="border:1px solid var(--rojo);border-radius:10px;padding:14px;margin-bottom:14px;background:rgba(181,23,24,0.05)">
     <b style="font-size:14px">Volumen por grupo muscular (series semanales)</b>
     <div class="muted" style="font-size:11px;margin:4px 0 10px">Sube o baja las series de un grupo con <b>−/+</b> (o escribe la meta) y dale <b>Aplicar</b>: se reparten solas entre los ejercicios de ese grupo. Ideal para <b>subir volumen a un grupo específico</b> (espalda, hombro, etc.). Luego afinas abajo y Guardas.</div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px">${groups.map(row).join('')}</div>
-    <button class="sm" style="margin-top:12px" onclick="rutDistribuirGrupos()">Aplicar volumen a la rutina</button> <span id="rutGrpMsg" class="muted" style="font-size:12px"></span>
+    <div style="display:grid;grid-template-columns:132px 42px 1fr 118px;gap:7px 10px;align-items:center">${body}</div>
+    <div class="muted" style="display:flex;gap:16px;flex-wrap:wrap;font-size:11px;margin-top:10px">
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--warn);margin-right:5px"></span>bajo (&lt;10)</span>
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--ok);margin-right:5px"></span>productivo (10&ndash;20)</span>
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--rojo2);margin-right:5px"></span>alto (&gt;20)</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+      <span class="muted" style="font-size:13px">Total semanal: <b style="color:var(--txt);font-variant-numeric:tabular-nums">${tot}</b> series</span>
+      <span><button class="sm" onclick="rutDistribuirGrupos()">Aplicar volumen a la rutina</button> <span id="rutGrpMsg" class="muted" style="font-size:12px"></span></span>
+    </div>
   </div>`;
 }
 // +/- rápido: ajusta el input de meta de un grupo (mínimo 0).
@@ -7778,7 +7811,7 @@ function renderEj(){
      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="file" id="ee_file" accept="video/mp4,video/quicktime,video/*" style="flex:1;min-width:150px"><button class="sm" onclick="subirVideoEj('${e.id}')">Subir video</button><span id="eeVidMsg" class="muted" style="font-size:11px"></span></div>
      <div style="margin-top:8px"><button onclick="guardarEjEdit('${e.id}')">Guardar cambios</button> <button class="ghost" onclick="EJ_EDIT=null;renderEj()">Cancelar</button> <span id="eeMsg" class="muted"></span></div>
    </td></tr>`;
-  $("ejlist").innerHTML=`<table><tr><th>Ejercicio</th><th>Grupo</th><th>Reps · RIR</th><th>Acciones</th></tr>${list.map(e=>`<tr><td>${esc(cap(e.nombre))}</td><td class="muted">${esc(e.grupo||'')}</td><td class="muted">${e.rep_min??'-'}-${e.rep_max??'-'} · RIR ${e.rir??'-'}</td><td><button class="sm ghost" onclick="EJ_EDIT=(EJ_EDIT==='${e.id}'?null:'${e.id}');renderEj()">Editar</button> <button class="sm ghost" onclick="editVid('${e.id}')">${e.video_url?'Video':'+ link'}</button> <button class="sm ghost" onclick="borrarEjercicio('${e.id}')" title="Borrar">Borrar</button></td></tr>${EJ_EDIT===String(e.id)?editForm(e):''}`).join("")}</table>`;
+  $("ejlist").innerHTML=`<table><tr><th>Ejercicio</th><th>Grupo</th><th>Reps · RIR</th><th>Acciones</th></tr>${list.map(e=>`<tr><td>${esc(cap(e.nombre))}</td><td class="muted">${esc(e.grupo||'')}</td><td class="muted">${fmtReps(e.rep_min,e.rep_max)} · RIR ${e.rir??'-'}</td><td><button class="sm ghost" onclick="EJ_EDIT=(EJ_EDIT==='${e.id}'?null:'${e.id}');renderEj()">Editar</button> <button class="sm ghost" onclick="editVid('${e.id}')">${e.video_url?'Video':'+ link'}</button> <button class="sm ghost" onclick="borrarEjercicio('${e.id}')" title="Borrar">Borrar</button></td></tr>${EJ_EDIT===String(e.id)?editForm(e):''}`).join("")}</table>`;
 }
 // Sube un video PROPIO (mp4/mov) al bucket público videos-ejercicios y lo vincula al
 // ejercicio (video_url). En la app se reproduce con el reproductor nativo (expo-av) →
