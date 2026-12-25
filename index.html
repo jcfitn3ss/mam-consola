@@ -506,7 +506,7 @@ try{ localStorage.removeItem(ZOOM_KEY); document.documentElement.style.zoom='1';
 const esc=s=>(s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // Copia al portapapeles con fallback: en Safari móvil / contexto no seguro el
 // clipboard puede fallar; ahí mostramos un prompt para copiar a mano (antes fingía "✓").
-function copiarMsg(btn,txt){const ok=()=>{if(btn)btn.textContent='✓';};const fb=()=>{try{prompt('Copia el mensaje:',txt);}catch(e){}};try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(fb);}else{fb();}}catch(e){fb();}}
+function copiarMsg(btn,txt){const ok=()=>{if(btn)btn.textContent='✓';};const fb=async()=>{try{await pedir('Copia el mensaje:',txt);}catch(e){}};try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(fb);}else{fb();}}catch(e){fb();}}
 // Fecha LOCAL YYYY-MM-DD (no UTC): de noche en Colombia (UTC-5), toISOString() se
 // corría al día siguiente → "hoy"/"esta semana"/"atendido hoy" saltaban a las 7pm.
 // Mismo criterio (y MISMO resultado) que today()/weekId() de la app → así series.semana
@@ -617,7 +617,7 @@ function dupCardHTML(grupos){
   return h+`</div>`;
 }
 async function archivarDup(id,btn){
-  if(!confirm("¿Archivar esta cuenta? Se oculta de la consola y de la app (no se borra). Hazlo solo con la cuenta DUPLICADA (la vacía), no con la que tiene los datos."))return;
+  if(!await confirmar("¿Archivar esta cuenta? Se oculta de la consola y de la app (no se borra). Hazlo solo con la cuenta DUPLICADA (la vacía), no con la que tiene los datos."))return;
   if(btn)btn.disabled=true;
   const e=errFilas(await sb.from("perfiles").update({archivado:true}).eq("user_id",id).select("user_id"));
   if(e){toast(e,'warn');if(btn)btn.disabled=false;return;}
@@ -692,7 +692,7 @@ async function repararLecturaEntrenador(btn){
 // Limpia TODAS las sesiones abandonadas (vía salud-datos con service_role). Destraba
 // el "no me deja empezar" sin borrar workouts. Reemplaza el SQL manual que antes se pegaba.
 async function limpiarSesionesAbandonadas(btn){
-  if(!confirm('¿Limpiar TODAS las sesiones abandonadas (iniciadas sin finalizar de días pasados)? No borra los workouts/series; solo destraba a los clientes.'))return;
+  if(!await confirmar('¿Limpiar TODAS las sesiones abandonadas (iniciadas sin finalizar de días pasados)? No borra los workouts/series; solo destraba a los clientes.'))return;
   if(btn){btn.disabled=true;btn.textContent='Limpiando…';}
   const {data,error}=await invokeFn("salud-datos",{body:{limpiar_sesiones:true}});
   const m=$("limpSesMsg");
@@ -1396,7 +1396,7 @@ async function contarAlertas(){
 async function resolverTipo(tipo){
   const ids=ALERTAS.filter(a=>String(a.tipo||'otras')===tipo).map(a=>a.id);
   if(!ids.length)return;
-  if(!confirm('¿Dar por resueltas '+ids.length+' notificación(es) de "'+tipo+'"?'))return;
+  if(!await confirmar('¿Dar por resueltas '+ids.length+' notificación(es) de "'+tipo+'"?'))return;
   let fallo=0;
   for(let i=0;i<ids.length;i+=50){
     const {error}=await sb.from("alertas").update({estado:"resuelta"}).in("id",ids.slice(i,i+50));
@@ -1728,7 +1728,7 @@ async function decGuardar(id){
   if(error){if(m)m.innerHTML=/relation|does not exist|schema|decisiones/i.test(error.message)?'<span style="color:var(--warn)">activa la bitácora pegando el SQL 0050_decisiones</span>':'<span style="color:var(--rojo)">'+esc(error.message)+'</span>';return;}
   verCliente(id);
 }
-async function decBorrar(id,decId){if(!confirm('¿Borrar esta decisión de la bitácora?'))return;const {error}=await sb.from("decisiones").delete().eq("id",decId);if(error){toast(error.message,'warn');return;}verCliente(id);}
+async function decBorrar(id,decId){if(!await confirmar('¿Borrar esta decisión de la bitácora?'))return;const {error}=await sb.from("decisiones").delete().eq("id",decId);if(error){toast(error.message,'warn');return;}verCliente(id);}
 // Dashboard (Fase 2): cambiar de pestaña interna desde un mosaico de señal.
 // `mostrar` vive dentro de hacerColapsables; aquí llegamos a su botón y lo pulsamos.
 function fichaTab(t){const b=document.querySelector('.fichaTabs .tabBtn[data-tab="'+t+'"]');if(b)b.click();const d=document.getElementById('detalle');if(d&&d.scrollIntoView)d.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -2832,6 +2832,62 @@ function avisar(msg){
     setTimeout(()=>{try{ok.focus();}catch(e){}},0);
   });
 }
+// Modal propio de confirmación. Reemplaza el cuadro blanco de confirmar del navegador.
+// Devuelve Promise<boolean>. Enfoca "Cancelar" por seguridad (muchas confirmaciones
+// borran datos). Esc o clic fuera = cancelar. Se usa con await.
+function confirmar(msg){
+  return new Promise(res=>{
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    const card=document.createElement('div');card.className='card';
+    card.style.cssText='max-width:440px;width:100%;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.6)';
+    const txt=document.createElement('div');
+    txt.style.cssText='white-space:pre-wrap;line-height:1.5;font-size:14px;color:var(--txt)';
+    txt.textContent=String(msg==null?'':msg);
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;justify-content:flex-end;gap:8px;margin-top:18px';
+    const no=document.createElement('button');no.className='ghost';no.textContent='Cancelar';no.style.minWidth='96px';
+    const si=document.createElement('button');si.textContent='Confirmar';si.style.minWidth='96px';
+    row.appendChild(no);row.appendChild(si);card.appendChild(txt);card.appendChild(row);ov.appendChild(card);
+    document.body.appendChild(ov);
+    const onKey=(e)=>{if(e.key==='Escape'){e.preventDefault();done(false);}};
+    function done(v){document.removeEventListener('keydown',onKey,true);ov.remove();res(v);}
+    no.addEventListener('click',()=>done(false));
+    si.addEventListener('click',()=>done(true));
+    ov.addEventListener('click',(e)=>{if(e.target===ov)done(false);});
+    document.addEventListener('keydown',onKey,true);
+    setTimeout(()=>{try{no.focus();}catch(e){}},0);
+  });
+}
+// Modal propio de entrada de texto. Reemplaza el cuadro blanco de texto del navegador.
+// Devuelve Promise<string|null> (null = canceló, igual que el nativo). Enter en el campo
+// = Aceptar; Esc o clic fuera = cancelar. Se usa con await.
+function pedir(msg,def){
+  return new Promise(res=>{
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    const card=document.createElement('div');card.className='card';
+    card.style.cssText='max-width:440px;width:100%;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.6)';
+    const txt=document.createElement('div');
+    txt.style.cssText='white-space:pre-wrap;line-height:1.5;font-size:14px;color:var(--txt);margin-bottom:10px';
+    txt.textContent=String(msg==null?'':msg);
+    const inp=document.createElement('input');inp.type='text';inp.value=(def==null?'':String(def));inp.style.width='100%';
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;justify-content:flex-end;gap:8px;margin-top:16px';
+    const no=document.createElement('button');no.className='ghost';no.textContent='Cancelar';no.style.minWidth='96px';
+    const ok=document.createElement('button');ok.textContent='Aceptar';ok.style.minWidth='96px';
+    row.appendChild(no);row.appendChild(ok);card.appendChild(txt);card.appendChild(inp);card.appendChild(row);ov.appendChild(card);
+    document.body.appendChild(ov);
+    const onKey=(e)=>{if(e.key==='Escape'){e.preventDefault();done(null);}};
+    function done(v){document.removeEventListener('keydown',onKey,true);ov.remove();res(v);}
+    no.addEventListener('click',()=>done(null));
+    ok.addEventListener('click',()=>done(inp.value));
+    inp.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefault();done(inp.value);}});
+    ov.addEventListener('click',(e)=>{if(e.target===ov)done(null);});
+    document.addEventListener('keydown',onKey,true);
+    setTimeout(()=>{try{inp.focus();inp.select();}catch(e){}},0);
+  });
+}
 // ───────── TANDA DE HOY ─────────
 // Una persona a la vez, grande. Alejandro no entra a Contactar a leer tarjetas:
 // entra a sacar llamadas. La consola decide a quien llamar ahora y la tanda se
@@ -2848,8 +2904,8 @@ function cuMetaDia(){
   let v=0; try{ v=Number(localStorage.getItem(CU_META_MEM)||0); }catch(e){}
   return (v>0&&v<=200)?v:5;
 }
-function cuCambiarMeta(){
-  const v=prompt('¿A cuántas personas quieres contactar por día?', String(cuMetaDia()));
+async function cuCambiarMeta(){
+  const v=await pedir('¿A cuántas personas quieres contactar por día?', String(cuMetaDia()));
   if(v===null)return;
   const n=Math.round(Number(v)||0);
   if(!(n>0&&n<=200)){avisar('Pon un número entre 1 y 200.');return;}
@@ -3487,7 +3543,7 @@ async function cuAgendarLead(k,email,nombre,leadId){
   const ya=_mail&&window.CU_CITAS?window.CU_CITAS[_mail]:null;
   if(ya){
     const cuando=ya.fecha?fFechaCorta(ya.fecha):String(ya.fecha||'');
-    if(!confirm('Este lead YA tiene una llamada agendada para '+cuando+(ya.titulo?' ("'+ya.titulo+'")':'')+'.\n\nPara cambiarla usa "Reprogramar" en Llamadas de hoy, así no queda doble.\n\n¿Agendar otra de todas formas?')){
+    if(!await confirmar('Este lead YA tiene una llamada agendada para '+cuando+(ya.titulo?' ("'+ya.titulo+'")':'')+'.\n\nPara cambiarla usa "Reprogramar" en Llamadas de hoy, así no queda doble.\n\n¿Agendar otra de todas formas?')){
       if(msg)msg.innerHTML='<span class="muted" style="font-size:12px">Ya tiene llamada el '+esc(cuando)+'. Usa Reprogramar para moverla.</span>';
       return;
     }
@@ -3947,7 +4003,7 @@ function poblarDropCli(){
   ).join("");
 }
 async function archivarCliente(id){
-  if(!confirm("¿Archivar este cliente? Se oculta de la lista (no se borra). Podrás reactivarlo si lo necesitas."))return;
+  if(!await confirmar("¿Archivar este cliente? Se oculta de la lista (no se borra). Podrás reactivarlo si lo necesitas."))return;
   const e=errFilas(await sb.from("perfiles").update({archivado:true}).eq("user_id",id).select("user_id"));
   if(e){toast(e,'warn');return;}
   CLIENTES=CLIENTES.filter(c=>c.user_id!==id);TODOS=TODOS.filter(c=>c.user_id!==id);poblarDropCli();
@@ -3972,9 +4028,9 @@ function setVerPago(v){VER_PAGO=v;renderClientes();}
 function copiarCorreos(){
   const correos=[...new Set((LISTA_VIS||[]).map(c=>c._email).filter(Boolean))];
   if(!correos.length){avisar('No hay correos cargados para estos clientes.');return;}
-  navigator.clipboard.writeText(correos.join('\n')).then(()=>avisar('✓ '+correos.length+' correo(s) copiados (uno por línea). Pégalos en la lista de testers de Play o donde los necesites.')).catch(()=>{
+  navigator.clipboard.writeText(correos.join('\n')).then(()=>avisar('✓ '+correos.length+' correo(s) copiados (uno por línea). Pégalos en la lista de testers de Play o donde los necesites.')).catch(async()=>{
     // Respaldo si clipboard falla: mostrar en un prompt para copiar a mano.
-    prompt('Copia estos correos:',correos.join(', '));
+    await pedir('Copia estos correos:',correos.join(', '));
   });
 }
 function volverLista(){SEL=null;$("detalle").innerHTML='';const _hs=$("hoyStrip");if(_hs)_hs.style.display='';const _afo=$("atletasFO");if(_afo)_afo.style.display='';renderClientes();window.scrollTo(0,0);}
@@ -4270,12 +4326,12 @@ async function agendarSiguientePorFrecuencia(id,fechaBase){
 async function reuBorrar(rid,id,eventoId){
   const tieneEv=eventoId&&eventoId!=='0';
   if(tieneEv){
-    if(!confirm('¿Cancelar esta reunión?\n\nSe borra el evento de tu Google Calendar y se le avisa al cliente por correo. No se puede deshacer.'))return;
+    if(!await confirmar('¿Cancelar esta reunión?\n\nSe borra el evento de tu Google Calendar y se le avisa al cliente por correo. No se puede deshacer.'))return;
     // Cancela el evento en Google (edge). Solo si eso sale bien se borra el registro,
     // para no dejar el evento suelto en el calendario.
     const {data,error}=await invokeFn('agendar-reunion',{body:{cancelar:true,evento_id:eventoId}});
     if(error||!data||data.error){toast('No se pudo cancelar en Google Calendar: '+((data&&data.error)||(error&&error.message)||'error')+'. El registro NO se borró.','warn');return;}
-  } else if(!confirm("¿Borrar esta reunión?"))return;
+  } else if(!await confirmar("¿Borrar esta reunión?"))return;
   const e=errFilas(await sb.from("reuniones").delete().eq("id",rid).select("id"));if(e){toast(e,'warn');return;}
   if(tieneEv)toast('Reunión cancelada y evento borrado del calendario.');
   verCliente(id);
@@ -4301,7 +4357,7 @@ async function agendarReunion(id){
       const pend=(fut||[]).filter(r=>!(r.resumen&&String(r.resumen).trim())&&!(r.transcripcion&&String(r.transcripcion).trim()));
       if(pend.length){
         const f=pend[0];
-        if(!confirm(`Este cliente YA tiene una reunión agendada para el ${f.fecha}${f.titulo?(' ('+f.titulo+')'):''}.\n\nPara MOVERLA usa el botón "Reprogramar" en el Historial de reuniones (así NO queda doble en el calendario).\n\n¿Seguro que quieres crear OTRA reunión aparte?`)){
+        if(!await confirmar(`Este cliente YA tiene una reunión agendada para el ${f.fecha}${f.titulo?(' ('+f.titulo+')'):''}.\n\nPara MOVERLA usa el botón "Reprogramar" en el Historial de reuniones (así NO queda doble en el calendario).\n\n¿Seguro que quieres crear OTRA reunión aparte?`)){
           if(m){m.style.color='';m.textContent='';}
           return;
         }
@@ -6099,7 +6155,7 @@ async function rcAddPlan(){
   verCliente(RECUID);
 }
 async function borrarComidaPlan(id,cli){
-  if(!confirm('¿Quitar esta comida del plan del cliente?'))return;
+  if(!await confirmar('¿Quitar esta comida del plan del cliente?'))return;
   const {error}=await sb.from("plan_comidas").delete().eq("id",id);
   if(error){toast(error.message,'warn');return;}
   verCliente(cli);
@@ -6370,7 +6426,7 @@ function renderRests(){
     <div id="platos-${r.id}"></div></div>`).join("")||'<div class="muted">Aún no hay restaurantes.</div>';
 }
 async function togRec(id,val){const{error}=await sb.from("restaurantes").update({recomendado:val}).eq("id",id);if(error){toast("Error: "+error.message,'warn');return;}toast('Actualizado','win');verRestaurantes();}
-async function delRest(id){if(!confirm("¿Borrar este restaurante y sus platos?"))return;const{error}=await sb.from("restaurantes").delete().eq("id",id);if(error){toast("Error: "+error.message,'warn');return;}toast('Borrado','win');verRestaurantes();}
+async function delRest(id){if(!await confirmar("¿Borrar este restaurante y sus platos?"))return;const{error}=await sb.from("restaurantes").delete().eq("id",id);if(error){toast("Error: "+error.message,'warn');return;}toast('Borrado','win');verRestaurantes();}
 async function verPlatos(id){
   const el=$("platos-"+id);if(el.dataset.open){el.dataset.open="";el.innerHTML="";return;}
   el.dataset.open="1";
@@ -6390,7 +6446,7 @@ async function addPlato(id){
   toast('Plato agregado','win');
   const el=$("platos-"+id);el.dataset.open="";verPlatos(id);
 }
-async function delPlato(pid,id){if(!confirm("¿Quitar este plato?"))return;const{error}=await sb.from("restaurante_platos").delete().eq("id",pid);if(error){toast("Error: "+error.message,'warn');return;}toast('Plato quitado','win');const el=$("platos-"+id);el.dataset.open="";verPlatos(id);}
+async function delPlato(pid,id){if(!await confirmar("¿Quitar este plato?"))return;const{error}=await sb.from("restaurante_platos").delete().eq("id",pid);if(error){toast("Error: "+error.message,'warn');return;}toast('Plato quitado','win');const el=$("platos-"+id);el.dataset.open="";verPlatos(id);}
 
 // ---------- Plan de alimentación ----------
 let PLAN_HTML=null;
@@ -6593,7 +6649,7 @@ function planToggleUnidad(di,ci,fi){
 // Duplica un día (copia exacta) — para planes de varios días iguales sin reescribir.
 function planDuplicarDia(di){planRecoger();const d=PLAN_DATOS&&PLAN_DATOS.dias[di];if(!d)return;const copia=JSON.parse(JSON.stringify(d));PLAN_DATOS.dias.splice(di+1,0,copia);planRenderEditor();}
 // Aplica el día 1 a TODOS los días (mismo plan cada día). Pide confirmación.
-function planAplicarATodos(){planRecoger();if(!PLAN_DATOS||!PLAN_DATOS.dias.length)return;if(PLAN_DATOS.dias.length<2){avisar("Solo hay un día.");return;}if(!confirm("¿Copiar el Día 1 a TODOS los días? Se reemplaza lo que tengan los demás."))return;const base=JSON.parse(JSON.stringify(PLAN_DATOS.dias[0]));PLAN_DATOS.dias=PLAN_DATOS.dias.map(()=>JSON.parse(JSON.stringify(base)));planRenderEditor();}
+async function planAplicarATodos(){planRecoger();if(!PLAN_DATOS||!PLAN_DATOS.dias.length)return;if(PLAN_DATOS.dias.length<2){avisar("Solo hay un día.");return;}if(!await confirmar("¿Copiar el Día 1 a TODOS los días? Se reemplaza lo que tengan los demás."))return;const base=JSON.parse(JSON.stringify(PLAN_DATOS.dias[0]));PLAN_DATOS.dias=PLAN_DATOS.dias.map(()=>JSON.parse(JSON.stringify(base)));planRenderEditor();}
 // Muestra los gramos que resultan de la distribución de macros (%) + avisa si no suma ~100.
 function planPctSync(){
   const kcal=+(($("plan_kcal")||{}).value)||0;const pP=+(($("plan_pP")||{}).value)||0,pC=+(($("plan_pC")||{}).value)||0,pG=+(($("plan_pG")||{}).value)||0;
@@ -6820,7 +6876,7 @@ function planRecoger(){
 }
 function planAgregarComida(di){planRecoger();if(PLAN_DATOS.dias[di]){PLAN_DATOS.dias[di].comidas.push({momento:"SNACK",alimentos:"",foods:[]});planRenderEditor();}}
 // Quitar una comida entera del día (recalcula los totales al re-renderizar).
-function planQuitarComida(di,ci){planRecoger();const dia=PLAN_DATOS.dias[di];if(!dia||!dia.comidas[ci])return;if(!confirm('¿Quitar "'+(dia.comidas[ci].momento||'esta comida')+'" del día '+(di+1)+'?'))return;dia.comidas.splice(ci,1);planRenderEditor();}
+async function planQuitarComida(di,ci){planRecoger();const dia=PLAN_DATOS.dias[di];if(!dia||!dia.comidas[ci])return;if(!await confirmar('¿Quitar "'+(dia.comidas[ci].momento||'esta comida')+'" del día '+(di+1)+'?'))return;dia.comidas.splice(ci,1);planRenderEditor();}
 // Mover una comida arriba/abajo dentro del día (dir=-1 sube, +1 baja).
 function planMoverComida(di,ci,dir){planRecoger();const dia=PLAN_DATOS.dias[di];if(!dia)return;const j=ci+dir;if(j<0||j>=dia.comidas.length)return;const t=dia.comidas[ci];dia.comidas[ci]=dia.comidas[j];dia.comidas[j]=t;planRenderEditor();}
 function planAgregarDia(){planRecoger();const m=(PLAN_DATOS.dias[0]&&PLAN_DATOS.dias[0].comidas.map(c=>({momento:c.momento,alimentos:"",foods:[]})))||[{momento:"DESAYUNO",alimentos:"",foods:[]}];PLAN_DATOS.dias.push({titulo:"",comidas:m});planRenderEditor();}
@@ -6981,7 +7037,7 @@ async function importarRecetasLote(){
 }
 // Borra una receta del recetario público (lista de la pestaña Alimentos).
 async function borrarRecetaPub(id){
-  if(!confirm("¿Borrar esta receta del recetario público?"))return;
+  if(!await confirmar("¿Borrar esta receta del recetario público?"))return;
   const {data,error}=await invokeFn("consola-rutina",{body:{action:'borrar_receta',id:id}});
   if(error||(data&&data.error)){avisar((data&&data.error)||error.message);return;}
   verAlimentos();
@@ -7318,7 +7374,7 @@ function rutDistribuirGrupos(){
 let RUT_UNDO=[];
 function rutSnapshot(){syncEditorAMemoria();RUT_UNDO.push(JSON.stringify({dias:RUT.dias,tecnicas:RUT.tecnicas||{}}));if(RUT_UNDO.length>40)RUT_UNDO.shift();}
 function rutDeshacer(){if(!RUT_UNDO.length){$("rutMsg").textContent="No hay más cambios que deshacer.";return;}const prev=JSON.parse(RUT_UNDO.pop());RUT.dias=prev.dias;RUT.tecnicas=prev.tecnicas;rutRefrescar();$("rutMsg").textContent="Cambio deshecho. Recuerda Guardar si quieres conservarlo.";}
-async function rutDescartar(id){if(!confirm("¿Descartar TODOS los cambios sin guardar y volver a la rutina guardada? (recupera lo que hayas borrado sin guardar)"))return;RUT_UNDO=[];await verCliente(id);}
+async function rutDescartar(id){if(!await confirmar("¿Descartar TODOS los cambios sin guardar y volver a la rutina guardada? (recupera lo que hayas borrado sin guardar)"))return;RUT_UNDO=[];await verCliente(id);}
 function rutQuitar(di,ii){rutSnapshot();if(RUT.dias[di]&&RUT.dias[di].orden)RUT.dias[di].orden.splice(ii,1);rutRefrescar();$("rutMsg").textContent="Quitaste un ejercicio. Puedes Deshacer. Recuerda Guardar rutina.";}
 function rutAgregar(di){rutSnapshot();if(!RUT.dias[di].orden)RUT.dias[di].orden=[];const g=(RUT.dias[di].grupos&&RUT.dias[di].grupos[0])||'';const first=(EJU&&EJU[0])||EJ[0];RUT.dias[di].orden.push({id:first?first.id:'',g});rutRefrescar();$("rutMsg").textContent="Agregaste un ejercicio. Elígelo y Guarda rutina.";}
 // Mover un ejercicio arriba/abajo dentro del día (reordenar).
@@ -7342,9 +7398,9 @@ function rutAgregarDia(){
   rutRefrescar();$("rutMsg").textContent="Agregaste un día. Ponle nombre y ejercicios. Recuerda Guardar rutina.";
 }
 // Quitar un día (con remapeo de técnicas/asign: quita d==di, baja d>di en 1).
-function rutQuitarDia(di){
+async function rutQuitarDia(di){
   if(!RUT||!RUT.dias||RUT.dias.length<=1){avisar("La rutina debe tener al menos un día.");return;}
-  if(!confirm(`¿Quitar el día ${di+1} (${(RUT.dias[di]&&RUT.dias[di].nombre)||''})? Puedes Deshacer antes de guardar.`))return;
+  if(!await confirmar(`¿Quitar el día ${di+1} (${(RUT.dias[di]&&RUT.dias[di].nombre)||''})? Puedes Deshacer antes de guardar.`))return;
   syncEditorAMemoria();rutSnapshot();
   RUT.dias.splice(di,1);
   const remap=(obj)=>{if(!obj)return obj;const n={};Object.keys(obj).forEach(k=>{const p=k.indexOf("|");if(p<0){n[k]=obj[k];return;}let d=+k.slice(0,p);const rest=k.slice(p);if(d===di)return;if(d>di)d-=1;n[d+rest]=obj[k];});return n;};
@@ -7413,7 +7469,7 @@ async function generarRutina(id){
   const tiempo=+($("genTiempo")&&$("genTiempo").value)||60;
   let equipoSel=[];try{equipoSel=JSON.parse(($("genEquipo")&&$("genEquipo").value)||'[]');}catch(e){equipoSel=[];}
   const m=$("genRutMsg");
-  if(RUT&&RUT.dias&&RUT.dias.length && !confirm("Esto reemplaza los ejercicios de la rutina actual por una nueva de "+nd+" días. ¿Continuar?"))return;
+  if(RUT&&RUT.dias&&RUT.dias.length && !await confirmar("Esto reemplaza los ejercicios de la rutina actual por una nueva de "+nd+" días. ¿Continuar?"))return;
   if(m)m.textContent="Generando…";
   const plan=construirDiasJS(nd,dist);
   const corto=tiempo<45;
@@ -7454,7 +7510,7 @@ async function generarRutina(id){
 // bloque 1 (inicio = hoy) para que arranque el plan nuevo desde el principio, en vez de
 // quedar al final del plan viejo con todo "realizado" (caso Jaccson). (JC 2026-10-16)
 async function renovarMesociclo(id){
-  if(!confirm("¿Empezar un nuevo mesociclo para este cliente?\n\nLo deja en SEMANA 1 / bloque 1 con la rutina actual. Las semanas anteriores pasan a historial. Guarda primero los cambios de la rutina."))return;
+  if(!await confirmar("¿Empezar un nuevo mesociclo para este cliente?\n\nLo deja en SEMANA 1 / bloque 1 con la rutina actual. Las semanas anteriores pasan a historial. Guarda primero los cambios de la rutina."))return;
   const m=$("rutMsg");if(m)m.textContent="Renovando mesociclo…";
   const {data,error}=await invokeFn("consola-rutina",{body:{action:'renovar_mesociclo',cliente:id}});
   if(error||(data&&data.error)){if(m)m.innerHTML=`<span class="alert">${esc((data&&data.error)||error.message||"No se pudo renovar")}</span>`;return;}
@@ -7522,7 +7578,7 @@ async function toggleAtleta(id,on){
     }
     verCliente(id);
   } else {
-    if(!confirm("¿Quitar el estado de atleta de este cliente?")){$("a_es").checked=true;return;}
+    if(!await confirmar("¿Quitar el estado de atleta de este cliente?")){$("a_es").checked=true;return;}
     const {error}=await sb.from("atletas").delete().eq("user_id",id);
     if(error){toast(error.message,'warn');return;}
     verCliente(id);
@@ -7554,7 +7610,7 @@ async function saveCardio(id){
 // 2/hora). Usa la función segura entrenador_reset_password (solo entrenador principal).
 async function resetClave(id){
   const sug='MAM'+Math.floor(1000+Math.random()*9000);
-  const pw=prompt('Nueva contraseña para el cliente (mínimo 6 caracteres). Se la pasas por WhatsApp:',sug);
+  const pw=await pedir('Nueva contraseña para el cliente (mínimo 6 caracteres). Se la pasas por WhatsApp:',sug);
   if(pw===null) return;
   if(pw.trim().length<6){avisar('La contraseña debe tener al menos 6 caracteres.');return;}
   const {data,error}=await sb.rpc('entrenador_reset_password',{p_user_id:id,p_password:pw.trim()});
@@ -7594,7 +7650,7 @@ async function setSemanaInicioDia(id,dia){
 async function setInicioPlan(id){
   const el=$("inicioPlan_"+id);const v=(el&&el.value||"").trim();const msg=$("semMesoMsg");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){if(msg)msg.innerHTML='<span class="alert">Fecha inválida (AAAA-MM-DD)</span>';return;}
-  if(!confirm("¿Cambiar la fecha de inicio del plan a "+v+"?\n\nEsto RE-AGRUPA su historial de entrenamiento por semanas. Úsalo solo para corregir la fecha real de arranque, no para adelantar semanas."))return;
+  if(!await confirmar("¿Cambiar la fecha de inicio del plan a "+v+"?\n\nEsto RE-AGRUPA su historial de entrenamiento por semanas. Úsalo solo para corregir la fecha real de arranque, no para adelantar semanas."))return;
   if(msg)msg.textContent="Guardando…";
   const e=errFilas(await sb.from("planes").update({inicio:v,updated_at:new Date().toISOString()}).eq("user_id",id).select("user_id"));
   if(e){if(msg)msg.innerHTML='<span class="alert">'+esc(e)+'</span>';return;}
@@ -7603,8 +7659,8 @@ async function setInicioPlan(id){
 }
 async function setAcceso(id,estado){
   const msg=$("accMsg_"+id);
-  if(estado==='activa'&&!confirm("¿Activar el acceso de este cliente?\n\nPodrá usar la app de inmediato. Úsalo solo cuando confirmes que pagó."))return;
-  if(estado!=='activa'&&!confirm("¿Quitar el acceso?\n\nEl cliente quedará en el paywall hasta que pague o lo reactives."))return;
+  if(estado==='activa'&&!await confirmar("¿Activar el acceso de este cliente?\n\nPodrá usar la app de inmediato. Úsalo solo cuando confirmes que pagó."))return;
+  if(estado!=='activa'&&!await confirmar("¿Quitar el acceso?\n\nEl cliente quedará en el paywall hasta que pague o lo reactives."))return;
   if(msg)msg.textContent="Guardando…";
   const e=errFilas(await sb.from("suscripciones").upsert({user_id:id,estado,tier:'publico',updated_at:new Date().toISOString()},{onConflict:"user_id"}).select("user_id"));
   if(e){if(msg)msg.textContent="Error: "+e;return;}
@@ -7716,7 +7772,7 @@ async function guardarGestion(id){
   const g_rolEl=$("g_rol");
   if(g_rolEl){upd.rol=g_rolEl.value;
     // Promover a ENTRENADOR = acceso a TODOS los clientes: confirmación explícita.
-    if(upd.rol==='entrenador'&&g_rolEl.dataset.orig!=='entrenador'&&!confirm("¿Convertir a esta persona en ENTRENADOR? Podrá VER y GESTIONAR a TODOS los clientes. Hazlo solo con alguien de tu equipo."))return;
+    if(upd.rol==='entrenador'&&g_rolEl.dataset.orig!=='entrenador'&&!await confirmar("¿Convertir a esta persona en ENTRENADOR? Podrá VER y GESTIONAR a TODOS los clientes. Hazlo solo con alguien de tu equipo."))return;
   }
   const e=errFilas(await sb.from("perfiles").update(upd).eq("user_id",id).select("user_id"));
   if(e){$("gMsg").innerHTML=`<span class="alert">${esc(e)}</span>`;return;}
@@ -7761,7 +7817,7 @@ async function guardarCustomMacros(id){
 }
 async function quitarMacrosDia(id){
   const fecha=$("md_fecha")?$("md_fecha").value:hace(0);
-  if(!confirm("¿Quitar los macros especiales (refeed/custom) de "+fecha+"? El día vuelve a su objetivo normal."))return;
+  if(!await confirmar("¿Quitar los macros especiales (refeed/custom) de "+fecha+"? El día vuelve a su objetivo normal."))return;
   $("mdMsg").textContent="Quitando…";
   const {error}=await sb.from("macros_dia").delete().eq("user_id",id).eq("fecha",fecha);
   if(error){$("mdMsg").innerHTML=`<span class="alert">${esc(error.message)}</span>`;return;}
@@ -7819,7 +7875,7 @@ async function fusionarEj(){
   const keep=$("fus_keep").value,drop=$("fus_drop").value;
   if(!keep||!drop||keep===drop){$("fusMsg").textContent="Elige dos ejercicios distintos.";return;}
   const kn=cap((EJ.find(e=>String(e.id)===keep)||{}).nombre||''),dn=cap((EJ.find(e=>String(e.id)===drop)||{}).nombre||'');
-  if(!confirm(`¿Fusionar "${dn}" dentro de "${kn}"? El historial de "${dn}" pasa a "${kn}" y "${dn}" se borra. No se puede deshacer.`))return;
+  if(!await confirmar(`¿Fusionar "${dn}" dentro de "${kn}"? El historial de "${dn}" pasa a "${kn}" y "${dn}" se borra. No se puede deshacer.`))return;
   $("fusMsg").textContent="Fusionando…";
   const {data,error}=await invokeFn("fusionar-ejercicios",{body:{keep,drop}});
   if(error||(data&&data.error)){$("fusMsg").innerHTML=`<span class="alert">${esc((data&&data.error)||error.message)}</span>`;return;}
@@ -7829,7 +7885,7 @@ async function fusionarEj(){
 // Fusiona TODOS los duplicados por nombre de una vez (reasigna series + rutinas +
 // fuerza y borra los repetidos). Conserva el GLOBAL o el que tenga video.
 async function fusionarTodos(){
-  if(!confirm("¿Fusionar TODOS los ejercicios duplicados?\n\nPor cada nombre repetido se conserva uno (el global o el que tenga video) y los demás se reasignan (series, rutinas y fuerza) y se borran. No se puede deshacer.\n\nRecomendado: hazlo una vez para limpiar el catálogo."))return;
+  if(!await confirmar("¿Fusionar TODOS los ejercicios duplicados?\n\nPor cada nombre repetido se conserva uno (el global o el que tenga video) y los demás se reasignan (series, rutinas y fuerza) y se borran. No se puede deshacer.\n\nRecomendado: hazlo una vez para limpiar el catálogo."))return;
   const msg=$("fusAllMsg");if(msg){msg.textContent="Fusionando todos… puede tardar unos segundos.";}
   const {data,error}=await invokeFn("fusionar-ejercicios",{body:{auto:true}});
   if(error||(data&&data.error)){if(msg)msg.innerHTML=`<span class="alert">${esc((data&&data.error)||error.message)}</span>`;return;}
@@ -7907,13 +7963,13 @@ async function addEjercicio(){
 }
 async function borrarEjercicio(id){
   const e=EJ.find(x=>String(x.id)===String(id));if(!e)return;
-  if(!confirm('¿Borrar "'+cap(e.nombre)+'" de la biblioteca? No se puede deshacer.'))return;
+  if(!await confirmar('¿Borrar "'+cap(e.nombre)+'" de la biblioteca? No se puede deshacer.'))return;
   const {data,error}=await invokeFn("consola-rutina",{body:{action:'borrar_ejercicio',id:id}});
   if(error||(data&&data.error)){avisar((data&&data.error)||error.message);return;}
   if(!data||!data.borrados){avisar('No se encontró el ejercicio para borrar.');return;}
   EJ=EJ.filter(x=>String(x.id)!==String(id));buildEjUnicos();renderEj();
 }
-// Antes abría un prompt() nativo para el link. Ahora abre el editor en línea del
+// Antes abría un cuadro de texto nativo para el link. Ahora abre el editor en línea del
 // ejercicio y lleva el foco al campo de video (mismo formulario que "Editar", con
 // opción de pegar enlace o subir archivo). Sin prompt ni alert.
 function editVid(id){
@@ -8097,7 +8153,7 @@ async function aprobarAlimento(id){
 }
 async function rechazarAlimento(id){
   const a=AB_REC.find(x=>String(x.id)===String(id));if(!a)return;
-  if(!confirm('¿Rechazar y borrar "'+a.nombre+'"? El cliente lo seguirá teniendo en sus alimentos propios.'))return;
+  if(!await confirmar('¿Rechazar y borrar "'+a.nombre+'"? El cliente lo seguirá teniendo en sus alimentos propios.'))return;
   const r=await abDelete(id);
   if(r.err){toast('No se pudo rechazar: '+r.err,'warn');return;}
   toast('Rechazado','win');verAlimentos();
@@ -8185,7 +8241,7 @@ async function toggleAlimentoActivo(id){
 }
 async function borrarAlimento(id){
   const a=AB.find(x=>String(x.id)===String(id));if(!a)return;
-  if(!confirm('¿Quitar "'+a.nombre+'" del catálogo oficial? El cliente dejará de verlo al buscar.'))return;
+  if(!await confirmar('¿Quitar "'+a.nombre+'" del catálogo oficial? El cliente dejará de verlo al buscar.'))return;
   const r=await abDelete(id);
   if(r.err){toast('No se pudo borrar: '+r.err,'warn');return;}
   AB=AB.filter(x=>String(x.id)!==String(id));toast('Borrado','win');renderAB();
@@ -8230,7 +8286,7 @@ async function bcEnviar(){
   const wrap=$("bcEnviarWrap");
   if(!tit||!msg)return;
   if(BC_COUNT==null){if(wrap)wrap.innerHTML='<span class="alert">Primero mira a cuántos llega.</span>';return;}
-  if(!confirm(`Vas a enviar este aviso a ${BC_COUNT} cliente(s). Les llega al teléfono y NO se puede deshacer.\n\nTítulo: ${tit}\n\n¿Enviar ahora?`))return;
+  if(!await confirmar(`Vas a enviar este aviso a ${BC_COUNT} cliente(s). Les llega al teléfono y NO se puede deshacer.\n\nTítulo: ${tit}\n\n¿Enviar ahora?`))return;
   if(wrap)wrap.innerHTML='Enviando…';
   const {data,error}=await invokeFn('push-enviar',{body:{a_todos:true,titulo:tit,cuerpo:msg}});
   if(error||(data&&data.error)){if(wrap)wrap.innerHTML=`<span class="alert">${esc((data&&data.error)||(error&&error.message)||'No se pudo enviar')}</span>`;return;}
@@ -8518,7 +8574,7 @@ async function plAsignar(pid){
   if(!cli){if(msg){msg.style.color='var(--warn)';msg.textContent='Elige un cliente.';}return;}
   const t=PLANT.find(x=>String(x.id)===String(pid));if(!t)return;
   const nom=(CLIENTES.find(c=>c.user_id===cli)||{}).nombre||cli.slice(0,8);
-  if(!confirm('¿Asignar la plantilla "'+(t.nombre||'')+'" a '+nom+'? Reemplaza la rutina actual de ese cliente.'))return;
+  if(!await confirmar('¿Asignar la plantilla "'+(t.nombre||'')+'" a '+nom+'? Reemplaza la rutina actual de ese cliente.'))return;
   if(msg){msg.style.color='';msg.textContent='Asignando…';}
   const r1=await invokeFn("consola-rutina",{body:{action:'asignar',cliente:cli,dias:t.dias||[],tecnicas:t.tecnicas||{}}});
   if(r1.error){if(msg){msg.style.color='var(--rojo)';msg.textContent=r1.error.message;}return;}
@@ -8526,7 +8582,7 @@ async function plAsignar(pid){
 }
 async function plBorrar(pid){
   const t=PLANT.find(x=>String(x.id)===String(pid));if(!t)return;
-  if(!confirm('¿Borrar la plantilla "'+(t.nombre||'')+'"? No afecta a ningún cliente.'))return;
+  if(!await confirmar('¿Borrar la plantilla "'+(t.nombre||'')+'"? No afecta a ningún cliente.'))return;
   const {error}=await sb.from("rutinas_plantilla").delete().eq("id",pid);
   if(error){toast(error.message,'warn');return;}
   verPlantillas();
@@ -8534,10 +8590,10 @@ async function plBorrar(pid){
 // Guarda la rutina ACTUAL del cliente abierto como plantilla en la biblioteca.
 async function plGuardarComo(id){
   if(!RUT||!RUT.dias||!RUT.dias.length){avisar('Este cliente no tiene una rutina para guardar como plantilla.');return;}
-  const nombre=prompt('Nombre de la plantilla (ej: Full-body 3d principiante):','');
+  const nombre=await pedir('Nombre de la plantilla (ej: Full-body 3d principiante):','');
   if(!nombre||!nombre.trim())return;
-  const nivel=(prompt('Nivel (principiante / intermedio / avanzado) — opcional:','')||'').trim()||null;
-  const objetivo=(prompt('Objetivo (def / vol / rec / mant) — opcional:','')||'').trim()||null;
+  const nivel=(await pedir('Nivel (principiante / intermedio / avanzado) — opcional:','')||'').trim()||null;
+  const objetivo=(await pedir('Objetivo (def / vol / rec / mant) — opcional:','')||'').trim()||null;
   const row={nombre:nombre.trim(),nivel,objetivo,dias_n:(RUT.dias||[]).length,dias:RUT.dias||[],tecnicas:RUT.tecnicas||{},autor:MIID};
   const {error}=await sb.from("rutinas_plantilla").insert(row);
   if(error){avisar('No se pudo guardar la plantilla: '+error.message+(/(relation|does not exist|schema cache|rutinas_plantilla)/i.test(error.message)?'\n\n(La tabla rutinas_plantilla aún no existe: créala una vez con 0048_rutinas_plantilla.sql en el editor SQL de Supabase.)':''));return;}
@@ -8712,14 +8768,14 @@ function calTarimaEst(){const P=CAL.volumen.__prep||(CAL.volumen.__prep={});cons
 // → peso de tarima al ritmo %/sem elegido (bajada frontal), holding antes si sobra
 // tiempo, y Peak Week al final. Propone kcal por semana desde el déficit de la pérdida
 // planeada (7700 kcal/kg). Reemplaza CAL.semanas. No toca rutinas ni mesociclos.
-function calAutoPlan(){
+async function calAutoPlan(){
   const P=CAL.volumen.__prep||{};
   const pa=CAL_CTX.pesoActual;
   if(!pa){avisar('Este atleta aún no tiene peso registrado en la app.');return;}
   if(!CAL.fecha_show){avisar('Pon primero la fecha del show/evento.');return;}
   const tarima=+P.tarima||0;
   if(!(tarima>0)||tarima>=pa){avisar('Revisa el peso de tarima: debe ser un número MENOR al peso actual ('+pa+' kg).');return;}
-  if((CAL.semanas||[]).length && !confirm('Esto reemplaza las semanas del timeline con el plan automático. ¿Continuar?'))return;
+  if((CAL.semanas||[]).length && !await confirmar('Esto reemplaza las semanas del timeline con el plan automático. ¿Continuar?'))return;
   const ritmo=Math.max(0.2,Math.min(1.5,+P.ritmo||0.7))/100;
   const mant=+P.mant||Math.round(pa*33);
   const monday=(d)=>{const x=new Date(d);const dow=(x.getDay()+6)%7;x.setDate(x.getDate()-dow);x.setHours(0,0,0,0);return x;};
@@ -8763,7 +8819,7 @@ function calAutoPlan(){
 function calMoverSem(i,dir){const a=CAL.semanas;const j=i+dir;if(j<0||j>=a.length)return;const t=a[i];a[i]=a[j];a[j]=t;calRefresh();}
 function calDupSem(i){const s=CAL.semanas[i];if(!s)return;const copia=JSON.parse(JSON.stringify(s));copia.semana=(+s.semana||i+1)+1;CAL.semanas.splice(i+1,0,copia);calRefresh();}
 async function calSave(){const row={user_id:CAL_CTX.userId,anio:CAL.anio||null,objetivo_general:CAL.objetivo_general||null,fecha_show:CAL.fecha_show||null,fases:CAL.fases||[],semanas:CAL.semanas||[],volumen:CAL.volumen||{},ajustes:CAL.ajustes||[],updated_at:new Date().toISOString()};const e=errFilas(await sb.from("calendario_atleta").upsert(row,{onConflict:"user_id"}).select("user_id"));$("calMsg").innerHTML=e?`<span class="alert">${esc(e)}</span>`:"✓ Calendario guardado.";}
-async function calDuplicar(){const sel=$("calDupSel");const dest=sel?sel.value:'';if(!dest){$("calMsg").innerHTML='<span class="alert">Elige un cliente destino en la lista.</span>';return;}const nom=(CLIENTES.find(c=>c.user_id===dest)||{}).nombre||dest.slice(0,8);if(!confirm('Duplicar este calendario a '+nom+'? Sobrescribe el calendario que tenga.'))return;const row={user_id:dest,anio:CAL.anio||null,objetivo_general:CAL.objetivo_general||null,fecha_show:CAL.fecha_show||null,fases:CAL.fases||[],semanas:CAL.semanas||[],volumen:CAL.volumen||{},ajustes:CAL.ajustes||[],updated_at:new Date().toISOString()};const e=errFilas(await sb.from("calendario_atleta").upsert(row,{onConflict:"user_id"}).select("user_id"));$("calMsg").innerHTML=e?`<span class="alert">${esc(e)}</span>`:("✓ Duplicado a "+esc(nom)+". Ábrelo desde su perfil para ajustar fechas.");}
+async function calDuplicar(){const sel=$("calDupSel");const dest=sel?sel.value:'';if(!dest){$("calMsg").innerHTML='<span class="alert">Elige un cliente destino en la lista.</span>';return;}const nom=(CLIENTES.find(c=>c.user_id===dest)||{}).nombre||dest.slice(0,8);if(!await confirmar('Duplicar este calendario a '+nom+'? Sobrescribe el calendario que tenga.'))return;const row={user_id:dest,anio:CAL.anio||null,objetivo_general:CAL.objetivo_general||null,fecha_show:CAL.fecha_show||null,fases:CAL.fases||[],semanas:CAL.semanas||[],volumen:CAL.volumen||{},ajustes:CAL.ajustes||[],updated_at:new Date().toISOString()};const e=errFilas(await sb.from("calendario_atleta").upsert(row,{onConflict:"user_id"}).select("user_id"));$("calMsg").innerHTML=e?`<span class="alert">${esc(e)}</span>`:("✓ Duplicado a "+esc(nom)+". Ábrelo desde su perfil para ajustar fechas.");}
 
 // ===== Análisis de entreno (gráficas SVG, tema oscuro) =====
 const AN_COLORS=['#e23b3b','#4c8dff','#22c55e','#f59e0b','#a855f7','#14b8a6','#ec4899'];
@@ -8989,7 +9045,7 @@ async function verEquipo(){
 }
 
 async function cambiarRol(uid,rol){
-  if(!confirm('¿Cambiar el acceso de esta persona a "'+rol+'"? Afecta de inmediato lo que puede ver y hacer en la consola.')){verEquipo();return;}
+  if(!await confirmar('¿Cambiar el acceso de esta persona a "'+rol+'"? Afecta de inmediato lo que puede ver y hacer en la consola.')){verEquipo();return;}
   const m=$("eqMsg");if(m){m.textContent='Guardando…';m.style.color='';}
   const r=await invokeFn('consola-rutina',{body:{action:'equipo_rol',user_id:uid,rol_consola:rol}});
   if(r.error){if(m){m.textContent='No se guardó: '+r.error.message;m.style.color='var(--rojo2)';}return;}
@@ -9397,7 +9453,7 @@ async function finGuardarVenta(){
 }
 
 async function finBorrarVenta(id){
-  if(!confirm('¿Quitar esta venta? Las comisiones que genera dejan de contarse.'))return;
+  if(!await confirmar('¿Quitar esta venta? Las comisiones que genera dejan de contarse.'))return;
   const r=await finCall('borrar_venta',{id:id});
   if(r.error){avisar('No se pudo quitar: '+r.error.message);return;}
   await verFinanzas();
@@ -9571,7 +9627,7 @@ async function finApartarPauta(ahora,total){
   const a=Number(ahora)||0;
   if(a<=0){avisar('No hay plata libre para apartar. Entra plata y vuelves.');return;}
   const parcial=a<Number(total);
-  if(!confirm('¿Apartar '+finCOP(a,FIN.trm)+' para la pauta?'+(parcial?' Es un abono: falta el resto.':'')))return;
+  if(!await confirmar('¿Apartar '+finCOP(a,FIN.trm)+' para la pauta?'+(parcial?' Es un abono: falta el resto.':'')))return;
   const r=await finCall('guardar_fondo',{fila:{sobre:'anuncios',tipo:'aporte',
     concepto:'Pauta del mes'+(parcial?' (abono)':''),monto:a,moneda:'USD'}});
   if(r.error){avisar('No se guardó: '+r.error.message);return;}
@@ -9725,7 +9781,7 @@ async function finGuardarSobre(id){
 
 // Los porcentajes de arranque, con su razón. Fuentes en la nota de cada sobre.
 async function finSobresRecomendados(){
-  if(!confirm('¿Volver a 8% del fondo, 3% de mentorías, 10% de anuncios sobre la meta y 2% de formación?'))return;
+  if(!await confirmar('¿Volver a 8% del fondo, 3% de mentorías, 10% de anuncios sobre la meta y 2% de formación?'))return;
   const base=[['fondo',8,'caja'],['mentorias',3,'caja'],['anuncios',10,'meta'],['formacion',2,'caja']];
   for(const [id,pct,bs] of base){
     const r=await finCall('guardar_sobre',{fila:{id:id,pct:pct,base:bs}});
@@ -10329,8 +10385,8 @@ async function finClasificar(nombreEnc,tipo,recurrente){
 }
 
 async function finCambiarClave(){
-  const actual=prompt('Clave actual:');if(actual===null)return;
-  const nueva=prompt('Clave nueva (mínimo 6 caracteres):');if(nueva===null)return;
+  const actual=await pedir('Clave actual:');if(actual===null)return;
+  const nueva=await pedir('Clave nueva (mínimo 6 caracteres):');if(nueva===null)return;
   if(nueva.length<6){avisar('Muy corta.');return;}
   const r=await invokeFn('finanzas',{body:{action:'set_clave',clave:actual,clave_nueva:nueva}});
   if(r.error){avisar('No se cambió: '+r.error.message);return;}
@@ -10402,7 +10458,7 @@ async function finGuardarFondo(){
 }
 
 async function finBorrarFondo(id){
-  if(!confirm('¿Quitar este movimiento del fondo?'))return;
+  if(!await confirmar('¿Quitar este movimiento del fondo?'))return;
   const r=await finCall('borrar_fondo',{id:id});
   if(r.error){avisar('No se pudo quitar: '+r.error.message);return;}
   await verFinanzas();
@@ -10417,7 +10473,7 @@ async function finGuardarIngreso(){
 }
 
 async function finBorrar(tipo,id){
-  if(!confirm('¿Quitar este '+(tipo==='gasto'?'gasto':'ingreso')+'?'))return;
+  if(!await confirmar('¿Quitar este '+(tipo==='gasto'?'gasto':'ingreso')+'?'))return;
   const r=await finCall(tipo==='gasto'?'borrar_gasto':'borrar_ingreso',{id:id});
   if(r.error){avisar('No se pudo quitar: '+r.error.message);return;}
   await verFinanzas();
@@ -10595,7 +10651,7 @@ async function regGuardar(id){
 }
 
 async function regBorrar(id){
-  if(!confirm('¿Borrar este registro de comida? Se le quita también al cliente en la app.'))return;
+  if(!await confirmar('¿Borrar este registro de comida? Se le quita también al cliente en la app.'))return;
   const r=await invokeFn('consola-rutina',{body:{action:'comida_borrar',cliente:REG_CLI,id:id}});
   if(r.error){avisar('No se pudo borrar: '+r.error.message);return;}
   verCliente(REG_CLI);
@@ -10871,7 +10927,7 @@ async function acompTarea(id,estado){
   verAcompanamiento();
 }
 async function acompBorrarTarea(id){
-  if(!confirm('¿Borrar esta tarea?'))return;
+  if(!await confirmar('¿Borrar esta tarea?'))return;
   const {data,error}=await acompCall('borrar_tarea',{id});
   if(error||(data&&data.error)){ toast((data&&data.error)||error.message||'No se pudo','warn'); return; }
   if(ACOMP&&ACOMP.tareas)ACOMP.tareas=ACOMP.tareas.filter(x=>x.id!==id);
@@ -11308,7 +11364,7 @@ async function contGuardar(){
 }
 
 async function contBorrar(id){
-  if(!confirm('¿Quitar esta pieza del registro?'))return;
+  if(!await confirmar('¿Quitar esta pieza del registro?'))return;
   const r=await contCall('borrar',{id:id});
   if(r.error){avisar('No se pudo quitar: '+(r.error.message||r.error));return;}
   CONT_EDITA=null; CONT=null; await verContenido();
@@ -11775,7 +11831,7 @@ async function metPautaGuardar(){
   MET_PAUTA_EDITA=null; MET=null; await verMetricas();
 }
 async function metPautaBorrar(id){
-  if(!confirm('¿Quitar este registro de inversión?'))return;
+  if(!await confirmar('¿Quitar este registro de inversión?'))return;
   const r=await metCall('pauta_borrar',{id:id});
   if(r.error){avisar('No se pudo quitar: '+(r.error.message||r.error));return;}
   MET_PAUTA_EDITA=null; MET=null; await verMetricas();
@@ -12397,7 +12453,7 @@ async function setAdoptar(){
   const yo=miNombre(); if(!yo)return;
   const pend=((SET&&SET.lista)||[]).filter(c=>!String(c.setter||'').trim());
   if(!pend.length)return;
-  if(!confirm('¿Poner '+pend.length+' conversación(es) a nombre de '+yo+'?'))return;
+  if(!await confirmar('¿Poner '+pend.length+' conversación(es) a nombre de '+yo+'?'))return;
   let ok=0,fallo=0;
   for(const c of pend){
     const r=await embCall('conv_guardar',{fila:{id:c.id,nombre:c.nombre,ig_usuario:c.ig_usuario,fecha:c.fecha,estado:c.estado,tipo:c.tipo||'escribimos',nota:c.nota,setter:yo}});
@@ -12445,7 +12501,7 @@ async function setCampo(id,cambio){
 }
 
 async function setBorrar(id){
-  if(!confirm('¿Quitar esta conversación?'))return;
+  if(!await confirmar('¿Quitar esta conversación?'))return;
   const r=await embCall('conv_borrar',{id:id});
   if(r.error){avisar('No se pudo quitar: '+r.error.message);return;}
   SET=null;await cargarSetter();setRender();
@@ -12621,7 +12677,7 @@ function embEditar(id){
 async function embMarcar(id,estado){
   let razon=null;
   if(estado==='no'){
-    razon=prompt('¿Por qué no calificaba? (opcional)');
+    razon=await pedir('¿Por qué no calificaba? (opcional)');
     if(razon===null)return;
   }
   const cuerpo={id:id};
