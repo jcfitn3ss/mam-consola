@@ -87,6 +87,8 @@
     .navGrp{flex-direction:row;align-items:center;gap:2px}
     .navLbl{margin:0 6px 0 4px}
   }
+  /* Ola 3: foco visible por teclado (accesibilidad). Solo aparece navegando con Tab, no al hacer clic con el mouse. */
+  button:focus-visible,a:focus-visible,select:focus-visible,[tabindex]:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--rojo2);outline-offset:2px;border-radius:4px}
   .bar{height:8px;background:var(--card2);border-radius:4px;overflow:hidden;margin-top:3px}
   .bar>i{display:block;height:100%}
   table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);font-size:13px}
@@ -272,8 +274,8 @@
 
   <div id="login" class="card hide" style="max-width:380px;margin-top:24px">
     <h2>Entrar como entrenador</h2>
-    <label class="lbl">Correo</label><input id="email" type="email" />
-    <label class="lbl">Contraseña</label><input id="pass" type="password" />
+    <label class="lbl">Correo</label><input id="email" type="email" onkeydown="if(event.key==='Enter'){event.preventDefault();login();}" />
+    <label class="lbl">Contraseña</label><input id="pass" type="password" onkeydown="if(event.key==='Enter'){event.preventDefault();login();}" />
     <button onclick="login()" style="margin-top:10px;width:100%">Entrar</button>
     <button class="ghost" onclick="loginLink()" style="margin-top:8px;width:100%">Entrar sin clave (enlace al correo)</button>
     <div class="muted" style="font-size:12px;margin-top:6px">Sin contraseña: te enviamos un enlace al correo; ábrelo en este navegador.</div>
