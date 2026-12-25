@@ -672,6 +672,12 @@ async function verCrecimiento(){
       <td style="text-align:right">${c.activos_hoy} <span style="color:${ret<15?'var(--bad)':'var(--ok)'}">(${ret}%)</span></td></tr>`;
   }).join('');
   const subRows=subs.map(s=>`<tr><td>${esc(s.tier)}</td><td>${esc(s.estado)}</td><td style="text-align:right">${s.n}</td></tr>`).join('');
+  // Origen del registro (¿cómo nos conociste?, arreglo #6). Autodeclarado en el alta;
+  // se puebla solo con registros nuevos tras publicar el OTA. Los anteriores = "sin marcar".
+  const ori=Array.isArray(m.origenes)?m.origenes:[];
+  const OL={instagram:'Instagram',tiktok:'TikTok',facebook:'Facebook',youtube:'YouTube',amigo:'Un amigo / recomendación',anuncio:'Anuncio (pauta)',otro:'Otro',sin_marcar:'Sin marcar'};
+  const oriRows=ori.map(o=>{const act=pct(o.activaron,o.n);return `<tr><td>${esc(OL[o.origen]||o.origen)}</td><td style="text-align:right">${o.n}</td><td style="text-align:right">${o.activaron} <span class="muted">(${act}%)</span></td></tr>`;}).join('');
+  const oriMarcados=ori.filter(o=>o.origen!=='sin_marcar').reduce((a,o)=>a+(+o.n||0),0);
   cont.innerHTML=`
   <div class="appbar"><div><h2 style="margin:0">Crecimiento app</h2><div class="muted" style="font-size:12px">Adquisición · activación · retención de Músculo al Máximo. Solo lectura.</div></div></div>
   <div class="statRow">${kpis}</div>
@@ -692,9 +698,11 @@ async function verCrecimiento(){
     <h3 style="margin-top:0">Suscripciones por tier</h3>
     <table class="data"><thead><tr><th>Tier</th><th>Estado</th><th style="text-align:right">N</th></tr></thead><tbody>${subRows}</tbody></table>
   </div>
-  <div class="card" style="border-color:var(--warn)">
-    <b style="color:var(--warn)">Falta la atribución de origen.</b>
-    <div class="muted" style="font-size:12px;margin-top:4px">Hoy no sabemos de dónde viene cada registro (pauta vs orgánico vs referido): el perfil no guarda UTM/fuente. Solo se infiere por fecha (ej. el pico de septiembre que no activó). Para medir CAC real por campaña hay que capturar la fuente en el registro o conectar Meta Ads + RevenueCat. Próximo paso del área MAM.</div>
+  <div class="card">
+    <h3 style="margin-top:0">Origen del registro (¿cómo nos conociste?)</h3>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">Canal autodeclarado al crear la cuenta. Separa pauta (anuncio) de orgánico y muestra qué canal trae gente que SÍ activa. Se captura solo en registros nuevos (tras publicar el OTA con el campo); los anteriores salen como “Sin marcar”.</div>
+    <table class="data"><thead><tr><th>Origen</th><th style="text-align:right">Registros</th><th style="text-align:right">Activaron</th></tr></thead><tbody>${oriRows||'<tr><td colspan="3" class="muted">Sin datos.</td></tr>'}</tbody></table>
+    ${oriMarcados===0?'<div class="muted" style="font-size:11px;margin-top:8px">Aún no hay registros con origen marcado. Aparecerán cuando entren usuarios nuevos con la versión que incluye el campo. (Para medir CAC exacto por campaña haría falta un SDK de atribución + Meta Ads + RevenueCat.)</div>':''}
   </div>`;
 }
 async function verSalud(){
