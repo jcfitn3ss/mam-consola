@@ -208,6 +208,13 @@
   .hoyCard:hover{transform:translateY(-2px);border-color:var(--line2)}
   .hoyCard .n{font-size:24px;font-weight:800;line-height:1}
   .hoyCard .l{font-size:12px;color:var(--muted);margin-top:3px}
+  /* Tarjeta de número única (statTile): mismo look en todos los tableros. */
+  .statRow{display:flex;gap:10px;flex-wrap:wrap}
+  .statTile{flex:0 0 auto;min-width:120px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:var(--sh);text-align:left}
+  .statTile.clk{cursor:pointer;transition:transform .08s,border-color .15s}
+  .statTile.clk:hover{transform:translateY(-2px);border-color:var(--line2)}
+  .statTile .n{font-size:22px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .statTile .l{font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.04em}
   /* ③ Botón destructivo: distinto del primario (rojo lleno). Delineado = cuidado. */
   button.danger{background:transparent;border:1px solid rgba(226,59,59,.5);color:var(--rojo2);font-weight:700}
   button.danger:hover{background:var(--rojoSoft);filter:none;border-color:var(--rojo)}
@@ -1787,6 +1794,11 @@ async function segRegistrarDecision(){
 }
 // Resumen de gestión: KPIs del negocio y del coaching de un vistazo (reusa lo ya
 // calculado en CLIENTES + 2 consultas livianas). Cada número lleva a su pestaña.
+// Tarjeta de número única. n=valor, label=etiqueta, col=color opcional (acento + número),
+// on=onclick opcional (la vuelve clicable), sub=línea secundaria opcional.
+function statTile(n,label,col,on,sub){
+  return `<div class="statTile${on?' clk':''}"${col?` style="border-left:3px solid ${col}"`:''}${on?` onclick="${on}"`:''}><div class="n"${col?` style="color:${col}"`:''}>${n}</div><div class="l">${esc(String(label))}</div>${sub?`<div class="muted" style="font-size:11px;margin-top:2px">${sub}</div>`:''}</div>`;
+}
 async function verResumen(){
   const cont=$("v-resumen");if(!cont)return;
   // Auto-reintento: si CLIENTES aún no cargó, reintenta solo (hasta 12s) mientras la
@@ -3578,7 +3590,7 @@ async function verCRM(){
   let rows=cli.filter(pasa).filter(c=>!q||(c.nombre||'').toLowerCase().includes(q));
   rows.sort((a,b)=>((_crmDias(b.ultima_foto)==null?9999:_crmDias(b.ultima_foto))-(_crmDias(a.ultima_foto)==null?9999:_crmDias(a.ultima_foto))));
   const PRODS=['','ASESORÍA','APP','P.MAM.MEDIUM','P.MAM.PREMIUM','MENTORÍA','OTRO'];
-  const kpi=(n,l,col)=>`<div class="card" style="flex:0 0 auto;padding:8px 14px;min-width:92px"><div style="font-size:20px;font-weight:800;color:${col||'var(--txt)'}">${n}</div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.04em">${l}</div></div>`;
+  const kpi=(n,l,col)=>statTile(n,l,col);
   const chip=(f,l)=>`<span onclick="CRM_FILTRO='${f}';verCRM()" class="pill" style="cursor:pointer;font-weight:700;background:${CRM_FILTRO===f?'#B51718':'var(--card2)'};color:${CRM_FILTRO===f?'#fff':'var(--muted)'}">${l}</span>`;
   const fila=c=>{const cm=c.crm||{};const s=c.suscripcion||{};const e=_crmEstado(c);const nom=(c.nombre||'').split(' ')[0]||'';const wl=c.telefono?waLink(c.telefono,`Hola ${nom}, `):null;
     const sf=_crmSem(c.ultima_foto),sm=_crmSem(c.ultima_medida);
@@ -3648,7 +3660,7 @@ async function verRenovaciones(){
   const semana  =conFecha.filter(x=>x.d>=0&&x.d<=7).sort((a,b)=>a.d-b.d);
   const proximas=conFecha.filter(x=>x.d>=8&&x.d<=30).sort((a,b)=>a.d-b.d);
   const total=vencidas.length+semana.length+proximas.length;
-  const kpi=(n,l,col)=>`<div class="card" style="flex:0 0 auto;padding:8px 14px;min-width:92px"><div style="font-size:20px;font-weight:800;color:${col||'var(--txt)'}">${n}</div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.04em">${l}</div></div>`;
+  const kpi=(n,l,col)=>statTile(n,l,col);
   const fFec=f=>{const p=(f||'').split('-');return p.length===3?`${p[2]}/${p[1]}`:esc(f||'—');};
   const dBadge=d=> d<0 ? `<span style="color:var(--rojo);font-weight:700">venció hace ${-d} d</span>`
                  : d===0 ? `<b style="color:var(--rojo)">vence hoy</b>`
