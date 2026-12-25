@@ -1991,12 +1991,6 @@ function _crmDiasA(r){return r?Math.floor((new Date(r+"T00:00:00").getTime()-Dat
 // Lista semanal ordenada de a quién escribir por WhatsApp para vender: pruebas por vencer,
 // pruebas vencidas sin comprar y vencidos. "de una" a WhatsApp + marca contactado.
 const CONTACTAR_ESTADOS=[['','—'],['contactado','Contactado (sin respuesta)'],['respondio','Respondió'],['acepto_regalo','Aceptó el regalo'],['agendado','Agendó llamada'],['confirmo','Confirmó asistencia'],['no_contesta','No contesta'],['asistio','Asistió a la llamada'],['no_asistio','Confirmó pero no se unió'],['seguimiento','En seguimiento (revisar luego)'],['no_interesado','No interesado'],['ganado','Compró'],['perdido','Perdido']];
-function guionContacto(nom,bucket){
-  const n=nom||'';
-  if(bucket==='prueba') return `Hola ${n}, soy del equipo de Músculo al Máximo ¿Cómo vas con tu prueba? Si quieres seguir con tu plan, rutina y seguimiento sin perder tu progreso, te ayudo a activarlo hoy. ¿Te cuento cómo?`;
-  if(bucket==='prueba_vencida') return `Hola ${n}, vi que tu prueba de Músculo al Máximo terminó. No quiero que pierdas lo que ya avanzaste. ¿Te gustaría retomar con tu plan y seguimiento? Te dejo el paso a paso.`;
-  return `Hola ${n}, ¿cómo estás? Soy del equipo de Músculo al Máximo. Vi que tu plan quedó en pausa y quiero ayudarte a retomar tus resultados. ¿Lo reactivamos?`;
-}
 async function marcarContacto(uid,estado){
   const r=await invokeFn('consola-rutina',{body:{action:'marcar_contacto',user_id:uid,estado:estado||'contactado'}});
   if(r.error){avisar('No se pudo marcar: '+(r.error.message||r.error));return;}
