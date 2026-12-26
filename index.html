@@ -3366,7 +3366,7 @@ function renderContactar(){
     const esEnc=cuEsEncuesta(i);
     const temp=esEnc?cuTemp(i):'';
     const bordeTemp=temp==='CALIENTE'?'var(--rojo)':temp==='TIBIO'?'var(--warn)':temp==='FRÍO'?'var(--line2)':'';
-    const encNuevo=esEnc&&i.lead_creado&&(Date.now()-new Date(i.lead_creado).getTime())<24*3600*1000;
+    const encNuevo=esEnc&&!String(i.contacto_estado||'').trim()&&i.lead_creado&&(Date.now()-new Date(i.lead_creado).getTime())<24*3600*1000;
     // Sus propias palabras. Lo demas de la encuesta (meta, senales, ciudad, edad) ya
     // va en la linea de resumen de la fila, asi que aqui NO se repite: repetir el
     // mismo dato tres veces era justo lo que hacia ilegible la ficha vieja.
@@ -3512,7 +3512,7 @@ function renderContactar(){
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14.5px">${esc(i.nombre||i.email||'(sin nombre)')}</b>${encNuevo?` <span style="font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;background:var(--rojo);color:#fff;border-radius:5px;padding:2px 7px">nuevo</span>`:''}${niv}${chip(i.grupo)}${toqueChip}</div>
         <div class="muted" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${resumen}</div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;flex:none">${selEst}${waBtn}</div>
+      <div style="display:flex;gap:6px;align-items:center;flex:none">${!String(i.contacto_estado||'').trim()?`<button class="sm ghost" style="min-height:40px;border-radius:9px;font-weight:700" title="Márcalo cuando le escribas desde tu celular" onclick="marcarLead(${arg},'contactado')">Ya lo contacté</button>`:''}${selEst}${waBtn}</div>
     </div>${panelAbierto}`;
   }
   h+='</div>';
@@ -3537,8 +3537,12 @@ function waLead(o){
 function informeWA(appId,tel,nom){ const link='https://rzonwwqgbckjsqloosyy.supabase.co/functions/v1/informe-rutina?u='+appId; const msg=`Hola ${nom||''}, te preparamos un análisis de tu rutina con nuestro método: qué estás haciendo bien y qué puedes mejorar. Míralo aquí: ${link}`; const wl=tel?waLink(tel,msg):null; if(wl)window.open(wl,'_blank'); else { navigator.clipboard&&navigator.clipboard.writeText(link); window.open(link,'_blank'); } }
 async function marcarLead(o,estado,opts){
   opts=opts||{};
-  try{ await invokeFn('crm-contacto',{body:{id:o.id,email:o.email,telefono:o.telefono,nombre:o.nombre,estado,toque:!!opts.toque}});}
-  catch(e){ toast('No se pudo guardar','warn'); return; }
+  let r;
+  try{ r=await invokeFn('crm-contacto',{body:{id:o.id,email:o.email,telefono:o.telefono,nombre:o.nombre,estado,toque:!!opts.toque}});}
+  catch(e){ r={error:{message:String(e&&e.message||e)}}; }
+  // invokeFn no lanza: devuelve {error}. Antes se ignoraba y salía "Guardado" aunque el
+  // servidor respondiera 500, y al recargar el lead seguía igual (Ian, 26-dic-2026).
+  if(!r||r.error){ toast('No se guardó: '+((r&&r.error&&r.error.message)||'error')+'. Vuelve a intentarlo.','warn'); renderContactar(); return; }
   // Refleja el cambio en la caché local (sin recargar): si lo mandas a "seguimiento"
   // sale de la lista; el toque suma al contador. Luego re-render para actualizar la
   // barra de progreso de "hoy" (sensación de avance).
