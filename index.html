@@ -325,6 +325,7 @@
            embudo/marketing y métricas de crecimiento (adquisición, activación, retención). Solo dueño. -->
       <div class="navGrp" data-grp="crecimiento"><span class="navLbl">Crecimiento</span>
         <button id="t-crecimiento" class="hide" onclick="tab('crecimiento')">Crecimiento app</button>
+        <button id="t-pauta" class="hide" onclick="tab('pauta')">Pauta</button>
         <button id="t-contenido" class="hide" onclick="tab('contenido')">Contenido</button>
         <button id="t-embudo" class="hide" onclick="tab('embudo')">Embudo</button>
       </div>
@@ -375,6 +376,7 @@
     <div id="v-metricas" class="hide"></div>
     <div id="v-salud" class="hide"></div>
     <div id="v-crecimiento" class="hide"></div>
+    <div id="v-pauta" class="hide"></div>
     <div id="v-prospecto" class="hide"></div>
     <div id="v-restaurantes" class="hide"></div>
     <div id="v-ejercicios" class="hide"></div>
@@ -561,7 +563,7 @@ async function logout(){await sb.auth.signOut();location.reload();}
 // Pestañas que viven dentro del menú "Más ▾" (las secundarias).
 // Las que viven dentro del desplegable: al abrir una, el botón toma su nombre.
 const TABS_SEC=["ejercicios","plantillas","alimentos","restaurantes","prospecto"];
-function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","comunicados","sugerencias","interno","crecimiento"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="comunicados")verComunicados();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();if(t==="crecimiento")verCrecimiento();
+function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","comunicados","sugerencias","interno","crecimiento","pauta"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="comunicados")verComunicados();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();if(t==="crecimiento")verCrecimiento();if(t==="pauta")verPauta();
   // "Biblioteca ▾": si la pestaña activa es de la biblioteca, resáltalo y muestra
   // su nombre; si no, vuelve a decir "Biblioteca". Cierra el menú al final.
   const mb=$("masBtn");if(mb){const sec=TABS_SEC.includes(t);mb.classList.toggle("on",sec);const bt=$("t-"+t);mb.textContent=(sec&&bt?bt.textContent:"Biblioteca")+" ▾";}
@@ -704,6 +706,73 @@ async function verCrecimiento(){
     <div class="muted" style="font-size:12px;margin-bottom:8px">Canal autodeclarado al crear la cuenta. Separa pauta (anuncio) de orgánico y muestra qué canal trae gente que SÍ activa. Se captura solo en registros nuevos (tras publicar el OTA con el campo); los anteriores salen como “Sin marcar”.</div>
     <table class="data"><thead><tr><th>Origen</th><th style="text-align:right">Registros</th><th style="text-align:right">Activaron</th></tr></thead><tbody>${oriRows||'<tr><td colspan="3" class="muted">Sin datos.</td></tr>'}</tbody></table>
     ${oriMarcados===0?'<div class="muted" style="font-size:11px;margin-top:8px">Aún no hay registros con origen marcado. Aparecerán cuando entren usuarios nuevos con la versión que incluye el campo. (Para medir CAC exacto por campaña haría falta un SDK de atribución + Meta Ads + RevenueCat.)</div>':''}
+  </div>`;
+}
+// ───────── PAUTA (área Crecimiento) ─────────
+// Centro de mando de la pauta: las reglas con las que se decide, de dónde viene
+// la gente que se registra (origen autodeclarado, el único dato de atribución
+// que hay dentro de la app), y los accesos a donde de verdad se trabaja la
+// pauta (Meta) y a lo que ya vive en otras pestañas (rendimiento en Métricas,
+// presupuesto en Finanzas). No inventa números de Meta: la consola no los tiene.
+async function verPauta(){
+  const cont=$("v-pauta"); if(!cont) return;
+  cont.innerHTML='<div class="card">Cargando pauta…</div>';
+  // Reglas fijas: así se decide la pauta de MAM. Son criterio, no métricas en vivo.
+  const reglas=[
+    ['Objetivo: conversión, nunca tráfico','El mismo anuncio con la misma URL dio 0% de encuestas con el objetivo de tráfico y 5,8% con el de conversión. El tráfico trae clics baratos que no llenan la encuesta.'],
+    ['Meta de costo: la encuesta por debajo de 1 USD','Es el número que decide si una campaña sigue o se apaga. Si el costo por encuesta se pasa de 1 USD, se corta.'],
+    ['Techo: 500 USD al mes','Mientras siga abierta la fuga de activación (cerca del 60% se registra y nunca usa la app), no tiene sentido meterle más plata a traer gente. Primero se tapa la fuga.'],
+    ['Destino: el perfil y la página, no la app directo','La pauta lleva a la escalera de valor, no a una descarga suelta que se cae. El perfil y la página filtran y preparan antes de vender.'],
+    ['La escalera: App 9,99 → App + acompañamiento 32,99 → mentoría 1.500','La pauta alimenta la base de la escalera. Lo que lleve acompañamiento lo comisiona Ian. La mentoría (1.500 USD por 6 meses) es el escalón alto.'],
+  ];
+  const reglasHTML=reglas.map(r=>`<div style="border-left:3px solid var(--rojo);background:var(--rojoSoft);border-radius:8px;padding:10px 12px;margin-bottom:8px">
+    <b style="font-size:13.5px">${esc(r[0])}</b>
+    <div class="muted" style="font-size:12px;margin-top:3px;line-height:1.45">${esc(r[1])}</div>
+  </div>`).join('');
+  // Origen de registros: mismo dato que el tablero de Crecimiento. Solo lectura.
+  const {data,error}=await sb.rpc('crecimiento_metricas');
+  const m=(!error&&data)?data:{};
+  const pct=(n,d)=>d?Math.round(n*100/d):0;
+  const ori=Array.isArray(m.origenes)?m.origenes:[];
+  const OL={instagram:'Instagram',tiktok:'TikTok',facebook:'Facebook',youtube:'YouTube',amigo:'Un amigo / recomendación',anuncio:'Anuncio (pauta)',otro:'Otro',sin_marcar:'Sin marcar'};
+  const oriRows=ori.map(o=>{const act=pct(o.activaron,o.n);return `<tr><td>${esc(OL[o.origen]||o.origen)}</td><td style="text-align:right">${o.n}</td><td style="text-align:right">${o.activaron} <span class="muted">(${act}%)</span></td></tr>`;}).join('');
+  const oriMarcados=ori.filter(o=>o.origen!=='sin_marcar').reduce((a,o)=>a+(+o.n||0),0);
+  const dePauta=ori.find(o=>o.origen==='anuncio');
+  const resumenPauta=dePauta
+    ? `<b style="color:var(--rojo2)">${dePauta.n}</b> registros se declararon venidos de un anuncio; <b>${dePauta.activaron}</b> activaron (${pct(dePauta.activaron,dePauta.n)}%).`
+    : (oriMarcados>0?'Todavía nadie se ha declarado venido de un anuncio en los registros marcados.':'');
+  const errHTML=error?`<div class="alert" style="margin-bottom:12px">No se pudo cargar el origen de registros: ${esc(error.message)}. Las reglas y los accesos siguen sirviendo.</div>`:'';
+  cont.innerHTML=`
+  <div class="appbar"><div><h2 style="margin:0">Pauta</h2><div class="muted" style="font-size:12px">Con qué reglas se decide, de dónde viene la gente y dónde se trabaja. La inversión y las campañas se manejan en Meta.</div></div></div>
+  ${errHTML}
+  <div class="card">
+    <h3 style="margin-top:0">Cómo se decide la pauta</h3>
+    <div class="muted" style="font-size:12px;margin-bottom:10px">Los criterios fijos con los que se prende o se apaga una campaña.</div>
+    ${reglasHTML}
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Dónde se trabaja la pauta</h3>
+    <div class="muted" style="font-size:12px;margin-bottom:10px">La inversión, las campañas y la segmentación viven en Meta, no en la consola. Estos enlaces abren tu cuenta ya iniciada.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="sm" href="https://adsmanager.facebook.com/adsmanager/" target="_blank" rel="noopener" style="background:var(--rojo);color:#fff;border-color:var(--rojo);font-weight:700">Abrir Ads Manager ↗</a>
+      <a class="sm" href="https://business.facebook.com/latest/home" target="_blank" rel="noopener">Administrador comercial ↗</a>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">De dónde viene la gente que se registra</h3>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">Canal autodeclarado al crear la cuenta. Es la única atribución que hay dentro de la app: separa pauta (anuncio) de orgánico y muestra qué canal trae gente que SÍ activa. Se llena con registros nuevos; los anteriores salen como “Sin marcar”.</div>
+    ${resumenPauta?`<div style="background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:9px 12px;font-size:12.5px;margin-bottom:10px">${resumenPauta}</div>`:''}
+    <table class="data"><thead><tr><th>Origen</th><th style="text-align:right">Registros</th><th style="text-align:right">Activaron</th></tr></thead><tbody>${oriRows||'<tr><td colspan="3" class="muted">Sin datos.</td></tr>'}</tbody></table>
+    ${oriMarcados===0?'<div class="muted" style="font-size:11px;margin-top:8px">Aún no hay registros con origen marcado. Aparecerán cuando entren usuarios nuevos con la versión que incluye el campo. (Para medir el costo por adquisición exacto por campaña haría falta un SDK de atribución + Meta Ads + RevenueCat.)</div>':''}
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Lo demás, ya está en la consola</h3>
+    <div class="muted" style="font-size:12px;margin-bottom:10px">El rendimiento (costo por encuesta, por llamada, por cierre) y el presupuesto reservado viven en sus pestañas. No se duplican aquí.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="sm" onclick="tab('metricas')">Rendimiento de pauta (Métricas) →</button>
+      <button class="sm ghost" onclick="tab('finanzas')">Presupuesto del mes (Finanzas) →</button>
+      <button class="sm ghost" onclick="tab('crecimiento')">Embudo de activación (Crecimiento app) →</button>
+    </div>
   </div>`;
 }
 async function verSalud(){
@@ -1039,6 +1108,9 @@ function aplicarPermisos(){
   // "Crecimiento app" (área MAM): tablero de adquisición/activación. Solo dueño.
   const _cr=$("t-crecimiento");
   if(_cr)_cr.classList.toggle('hide', MI_ROL!=='dueno');
+  // "Pauta": centro de mando de pauta (reglas, origen de registros, accesos). Solo dueño.
+  const _pa=$("t-pauta");
+  if(_pa)_pa.classList.toggle('hide', MI_ROL!=='dueno');
   // Oculta la etiqueta de un área si el rol no deja ver ninguno de sus botones.
   document.querySelectorAll('.nav .navGrp').forEach(function(g){
     var vis=Array.prototype.some.call(g.querySelectorAll('button'),function(b){return !b.classList.contains('hide');});
