@@ -3464,11 +3464,15 @@ function renderContactar(){
     // y el detalle completo se abre en el sitio con un clic.
     const abierto=window.CU_OPEN.has(k)||abRes||abAge||abConv||!!(eIA&&eIA.abierto);
     const dEnc=esEnc?cuEncDatos(i):{};
+    // Lead que entró por la pauta (anuncio). Mismo criterio que la Agenda (agClase).
+    const esPautaLead=/meta|\bbf\b|booking|paid|anuncio|\bads?\b|cpc|ppc|pauta/i.test(String(i.origen||''));
+    const pautaChip=esPautaLead?`<span class="pill" style="font-size:10px;background:rgba(95,147,224,.14);color:#7fb0ff;border:1px solid rgba(95,147,224,.45)">Pauta</span>`:'';
     // La linea de resumen va en el orden que decide la llamada: primero QUE QUIERE
     // y las senales de compra, despues el contexto y de ultimo cuando escribio.
     const resumen=(()=>{
       const partes=[];
       if(dEnc.meta) partes.push('Quiere <b style="color:var(--txt)">'+esc(dEnc.meta)+'</b>');
+      else if(esPautaLead&&i.que_pidio) partes.push('Quiere <b style="color:var(--txt)">'+esc(i.que_pidio)+'</b>');
       if(dEnc.empezar) partes.push('<span style="color:#ff9a9a">'+esc(dEnc.empezar.toLowerCase())+'</span>');
       if(dEnc.invertir) partes.push('<span style="color:#ff9a9a">'+esc(dEnc.invertir.toLowerCase())+'</span>');
       if(dEnc.coach) partes.push(esc(dEnc.coach.toLowerCase()));
@@ -3478,7 +3482,7 @@ function renderContactar(){
       if(!esEnc&&i.ultimo_mensaje){ const t=String(i.ultimo_mensaje); partes.unshift('<span style="color:#c9a6ff">DM: &ldquo;'+esc(t.length>80?t.slice(0,80)+'…':t)+'&rdquo;</span>'); }
       if(!partes.length&&g.t) partes.push('<span style="color:'+g.c+'">'+esc(g.t)+'</span>');
       else if(g.t&&!esEnc) partes.push('<span style="color:'+g.c+'">'+esc(g.t)+'</span>');
-      const cuando=esEnc&&i.lead_creado?cuHaceCuanto(i.lead_creado):(i.contacto_ultimo?'ultimo toque hace '+cuDiasDesde(i.contacto_ultimo)+' d':'');
+      const cuando=(esEnc||esPautaLead)&&i.lead_creado?cuHaceCuanto(i.lead_creado):(i.contacto_ultimo?'ultimo toque hace '+cuDiasDesde(i.contacto_ultimo)+' d':'');
       if(cuando) partes.push(esc(cuando));
       return partes.join(' · ')||'<span class="muted">Sin datos de encuesta</span>';
     })();
@@ -3509,7 +3513,7 @@ function renderContactar(){
       <button class="ghost" aria-expanded="${abierto?'true':'false'}" aria-label="${abierto?'Cerrar':'Abrir'} el detalle de ${esc(i.nombre||i.email||'esta persona')}" onclick="cuAbrir('${k}',null)" style="flex:none;background:none;border:none;padding:4px;min-height:0;color:var(--muted);display:inline-flex;align-items:center;transition:transform .18s;transform:rotate(${abierto?'90':'0'}deg)">${SVG_CARET}</button>
       <input type="checkbox" ${sel?'checked':''} onchange="cuToggleSel('${k}',this.checked)" title="Seleccionar" style="width:17px;height:17px;flex:none;cursor:pointer">
       <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14.5px">${esc(i.nombre||i.email||'(sin nombre)')}</b>${encNuevo?` <span style="font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;background:var(--rojo);color:#fff;border-radius:5px;padding:2px 7px">nuevo</span>`:''}${niv}${chip(i.grupo)}${toqueChip}</div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14.5px">${esc(i.nombre||i.email||'(sin nombre)')}</b>${encNuevo?` <span style="font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;background:var(--rojo);color:#fff;border-radius:5px;padding:2px 7px">nuevo</span>`:''}${niv}${chip(i.grupo)}${pautaChip}${toqueChip}</div>
         <div class="muted" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${resumen}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex:none">${!String(i.contacto_estado||'').trim()?`<button class="sm ghost" style="min-height:40px;border-radius:9px;font-weight:700" title="Márcalo cuando le escribas desde tu celular" onclick="marcarLead(${arg},'contactado')">Ya lo contacté</button>`:''}${selEst}${waBtn}</div>
