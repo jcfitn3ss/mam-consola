@@ -2203,12 +2203,41 @@ async function autoSyncAgenda(){
   cargarCitas();
 }
 
+// LLAMADAS QUE CREA IAN A MANO (28-dic-2026): cuando Ian arma la llamada en su calendario,
+// el invitado queda vacío y el correo es el de Ian, así que la Agenda la escondía ("sin
+// nombre") y no daba botones de Confirmó / No contesta. 28 de 97 llamadas en 60 días.
+// El nombre sí viene en el título: "Llamada de diagnóstico entre <Nombre> y ...",
+// "Diagnóstico entre <Nombre> y ..." o "Consultoría inicial · <Nombre> (...)".
+function agNombreDesdeTitulo(ll){
+  (ll||[]).forEach(l=>{
+    if(String(l.invitado_nombre||'').trim())return;
+    const t=String(l.titulo||'');
+    const m=t.match(/entre\s+(.+?)\s+y\s+/i)||t.match(/·\s*([^(·]+)/);
+    if(m&&m[1].trim()){ l.invitado_nombre=m[1].trim(); l._nombreDeTitulo=true; }
+  });
+  return ll;
+}
+const agNorm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+// El lead de una llamada: por correo; si no cruza (llamada creada a mano), por nombre.
+// Con dos leads del mismo nombre (duplicados) gana el que tiene estado/contacto más reciente.
+function agLeadDe(l,byMail){
+  const c=String(l.invitado_correo||'').toLowerCase();
+  if(c&&byMail[c])return byMail[c];
+  const n=agNorm(l.invitado_nombre);
+  if(!n||n.length<4)return null;
+  const cand=(window.CU_ALL||[]).filter(i=>agNorm(i.nombre)===n);
+  if(!cand.length)return null;
+  cand.sort((a,b)=>String(b.contacto_ultimo||'').localeCompare(String(a.contacto_ultimo||''))||(b.id?1:0)-(a.id?1:0));
+  return cand[0];
+}
+
 // Trae las citas próximas y las pega al lead por correo, para que en la cola se
 // vea quién ya tiene llamada agendada y no se le escriba como si nada.
 async function cargarCitas(){
   try{
     const r=await invokeFn('embudo',{body:{action:'datos',meses:2,clave:finClave()}});
     const ll=(r&&r.data&&r.data.llamadas)||[];
+    agNombreDesdeTitulo(ll);
     window.CU_LLAMADAS=ll; // todas las llamadas (para el panel "Llamadas de hoy")
     const hoy=hace(0);
     const m={};
@@ -2235,8 +2264,8 @@ function llamadasHoyHTML(){
   const byMail={};(window.CU_ALL||[]).forEach(i=>{const c=String(i.email||'').toLowerCase();if(c&&!byMail[c])byMail[c]=i;});
   const hora=iso=>{try{return new Date(iso).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
   const filas=dehoy.map(l=>{
-    const correo=String(l.invitado_correo||'').toLowerCase();
-    const lead=byMail[correo]||null;
+    const lead=agLeadDe(l,byMail);
+    const correo=String((lead&&lead.email)||(l._nombreDeTitulo?'':l.invitado_correo)||'').toLowerCase();
     const tel=lead&&lead.telefono?String(lead.telefono):'';
     const ig=lead&&lead.instagram?String(lead.instagram).replace(/^@+/,''):'';
     const meet=l.meet_code?`<a class="sm ghost" href="https://meet.google.com/${esc(l.meet_code)}" target="_blank" rel="noopener" style="border-radius:9px">Meet</a>`:'';
@@ -2285,8 +2314,8 @@ function proximasLlamadasHTML(){
   const diaTxt=iso=>{try{return new Date(iso).toLocaleDateString('es-CO',{timeZone:'America/Bogota',weekday:'long',day:'numeric',month:'short'});}catch(e){return String(iso).slice(0,10);}};
   let faltan=0;
   const filas=prox.map(l=>{
-    const correo=String(l.invitado_correo||'').toLowerCase();
-    const lead=byMail[correo]||null;
+    const lead=agLeadDe(l,byMail);
+    const correo=String((lead&&lead.email)||(l._nombreDeTitulo?'':l.invitado_correo)||'').toLowerCase();
     const tel=lead&&lead.telefono?String(lead.telefono):'';
     const ig=lead&&lead.instagram?String(lead.instagram).replace(/^@+/,''):'';
     const meet=l.meet_code?`<a class="sm ghost" href="https://meet.google.com/${esc(l.meet_code)}" target="_blank" rel="noopener" style="border-radius:9px">Meet</a>`:'';
@@ -2431,13 +2460,13 @@ function agRecienHTML(ll,byMail){
     if(!ag||(ahora-ag)>=36*3600*1000)return false;
     if(String(l.inicio||'').slice(0,10)<hoy)return false;
     if(!String(l.invitado_nombre||'').trim())return false;
-    const lead=byMail[String(l.invitado_correo||'').toLowerCase()]||null;
+    const lead=agLeadDe(l,byMail);
     const e=lead?String(lead.contacto_estado||'').trim():'';
     return e!=='confirmo'&&e!=='ganado'&&e!=='no_contesta';
   }).sort((a,b)=>String(b.agendada_en||'').localeCompare(String(a.agendada_en||'')));
   if(!pend.length)return '';
   const filas=pend.map(l=>{
-    const lead=byMail[String(l.invitado_correo||'').toLowerCase()]||null;
+    const lead=agLeadDe(l,byMail);
     const tel=lead&&lead.telefono?String(lead.telefono):'';
     return `<div class="agCard" style="border-color:var(--rojo)">
       <div class="agTop"><span class="agNom">${esc(l.invitado_nombre||'—')}</span>${agEstadoPill(lead)}</div>
@@ -2466,7 +2495,7 @@ function agRevisarLista(ll,byMail){
     const t=l.inicio?new Date(l.inicio).getTime():0;
     if(!t||t>=ahora||t<limite)return false;            // ya pasó y dentro de la ventana
     if(!String(l.invitado_nombre||'').trim())return false;
-    const lead=byMail[String(l.invitado_correo||'').toLowerCase()]||null;
+    const lead=agLeadDe(l,byMail);
     if(!lead)return false;                              // sin lead no se puede cerrar el estado
     return !AG_CERRADO.includes(String(lead.contacto_estado||'').trim());  // pasó y aún sin resultado
   });
@@ -2475,7 +2504,7 @@ function agPorRevisarHTML(ll,byMail){
   const pend=agRevisarLista(ll,byMail).sort((a,b)=>String(b.inicio||'').localeCompare(String(a.inicio||'')));
   if(!pend.length)return '';
   const filas=pend.map(l=>{
-    const lead=byMail[String(l.invitado_correo||'').toLowerCase()]||null;
+    const lead=agLeadDe(l,byMail);
     const tel=lead&&lead.telefono?String(lead.telefono):'';
     const arg=JSON.stringify({id:lead.id,email:lead.email,telefono:lead.telefono,nombre:lead.nombre}).replace(/"/g,'&quot;');
     const wa=tel?`<a class="sm" href="${waLink(tel,'')}" target="_blank" rel="noopener" style="background:#25d366;color:#0a0a0e;font-weight:800;border:none">WhatsApp</a>`:'';
@@ -2567,8 +2596,8 @@ function agendaHTML(){
   const grupos={};
   prox.forEach(l=>{const k=String(l.inicio||'').slice(0,10);(grupos[k]=grupos[k]||[]).push(l);});
   const filaCard=l=>{
-    const correo=String(l.invitado_correo||'').toLowerCase();
-    const lead=byMail[correo]||null;
+    const lead=agLeadDe(l,byMail);
+    const correo=String((lead&&lead.email)||(l._nombreDeTitulo?'':l.invitado_correo)||'').toLowerCase();
     const cl=agClase(l,lead);
     if(cl.cat==='setter')nSetter++;else if(cl.cat==='pauta')nPauta++;else nSola++;
     const estado=lead?String(lead.contacto_estado||'').trim():'';
