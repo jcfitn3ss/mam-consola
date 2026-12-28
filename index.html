@@ -3353,6 +3353,10 @@ function renderContactar(){
     const selId=`est_${(i.id||i.email||Math.random()).toString().replace(/[^a-zA-Z0-9]/g,'')}`;
     const selEst=`<select id="${selId}" class="sm" onchange="marcarLead(${arg},this.value)" style="font-size:12px;padding:8px 10px;min-height:40px;border-radius:9px">`+CONTACTAR_ESTADOS.map(([v,t])=>`<option value="${v}"${v===i.contacto_estado?' selected':''}>${t}</option>`).join('')+`</select>`;
     const segEt=SEG_ET[cuSegmento(i)]||'';
+    // Por dónde se contactó (pedido de Ian, 28-dic-2026): Instagram o WhatsApp. Se guarda con el lead.
+    const canalAct=String(i.contacto_canal||'');
+    const cBtn=(v,t)=>`<button class="sm ${canalAct===v?'':'ghost'}" aria-pressed="${canalAct===v?'true':'false'}" title="${canalAct===v?'Contactado por '+t+' (toca para quitar)':'Marcar que lo contactaste por '+t}" onclick="marcarCanal(${arg},'${canalAct===v?'':v}')" style="min-height:40px;border-radius:9px;font-size:12px;font-weight:700;padding:0 10px${canalAct===v?';background:var(--txt);color:var(--bg);border:none':''}">${t}</button>`;
+    const selCanal=`<span style="display:inline-flex;gap:4px;align-items:center"><span class="muted" style="font-size:11px">Por</span>${cBtn('instagram','IG')}${cBtn('whatsapp','WA')}</span>`;
     const waBtn=wl?`<button class="sm" style="background:#25d366;color:#000;font-weight:700;border:none;min-height:40px;border-radius:9px;padding:0 14px" title="Abre WhatsApp con el guion de: ${esc(segEt)} (registra el toque)" onclick="waLead(${arg})">WhatsApp</button>`:'<span class="muted" style="font-size:11px">sin tel.</span>';
     // Botón de informe de rutina (solo si está en la app: tiene rutina que analizar).
     const infBtn=(i.en_app&&i.app_id)?`<button class="sm ghost" style="min-height:40px;border-radius:9px" onclick="informeWA('${i.app_id}','${esc(i.telefono||'')}','${esc((i.nombre||'').split(' ')[0])}')" title="Manda por WhatsApp el análisis científico de su rutina">Informe rutina</button>`:'';
@@ -3516,7 +3520,7 @@ function renderContactar(){
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14.5px">${esc(i.nombre||i.email||'(sin nombre)')}</b>${encNuevo?` <span style="font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;background:var(--rojo);color:#fff;border-radius:5px;padding:2px 7px">nuevo</span>`:''}${niv}${chip(i.grupo)}${pautaChip}${toqueChip}</div>
         <div class="muted" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${resumen}</div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;flex:none">${!String(i.contacto_estado||'').trim()?`<button class="sm ghost" style="min-height:40px;border-radius:9px;font-weight:700" title="Márcalo cuando le escribas desde tu celular" onclick="marcarLead(${arg},'contactado')">Ya lo contacté</button>`:''}${selEst}${waBtn}</div>
+      <div style="display:flex;gap:6px;align-items:center;flex:none">${!String(i.contacto_estado||'').trim()?`<button class="sm ghost" style="min-height:40px;border-radius:9px;font-weight:700" title="Márcalo cuando le escribas desde tu celular" onclick="marcarLead(${arg},'contactado')">Ya lo contacté</button>`:''}${selEst}${selCanal}${waBtn}</div>
     </div>${panelAbierto}`;
   }
   h+='</div>';
@@ -3535,14 +3539,21 @@ function waLead(o){
   const wl=waLink(o.telefono,msg); if(wl)window.open(wl,'_blank');
   // Si no tenía estado, pasa a "contactado"; si ya tenía, no lo pisamos (undefined).
   const nuevoEstado=(it&&it.contacto_estado)?undefined:'contactado';
-  marcarLead(o,nuevoEstado,{toque:true,toastMsg:'WhatsApp abierto · +1 toque'});
+  marcarLead(o,nuevoEstado,{toque:true,canal:'whatsapp',toastMsg:'WhatsApp abierto · +1 toque'});
 }
 // Manda por WhatsApp el link del análisis científico de la rutina de la persona.
 function informeWA(appId,tel,nom){ const link='https://rzonwwqgbckjsqloosyy.supabase.co/functions/v1/informe-rutina?u='+appId; const msg=`Hola ${nom||''}, te preparamos un análisis de tu rutina con nuestro método: qué estás haciendo bien y qué puedes mejorar. Míralo aquí: ${link}`; const wl=tel?waLink(tel,msg):null; if(wl)window.open(wl,'_blank'); else { navigator.clipboard&&navigator.clipboard.writeText(link); window.open(link,'_blank'); } }
+// Guarda por dónde se contactó (sin tocar el estado). Sin estado previo, queda "contactado".
+function marcarCanal(o,canal){
+  const arr=window.CU_ALL||[];
+  const it=arr.find(x=>(o.id&&x.id===o.id)||(o.email&&String(x.email||'').toLowerCase()===String(o.email||'').toLowerCase()));
+  const est=(canal&&!(it&&String(it.contacto_estado||'').trim()))?'contactado':undefined;
+  marcarLead(o,est,{canal,toastMsg:canal?('Contactado por '+(canal==='instagram'?'Instagram':'WhatsApp')):'Canal quitado'});
+}
 async function marcarLead(o,estado,opts){
   opts=opts||{};
   let r;
-  try{ r=await invokeFn('crm-contacto',{body:{id:o.id,email:o.email,telefono:o.telefono,nombre:o.nombre,estado,toque:!!opts.toque}});}
+  try{ r=await invokeFn('crm-contacto',{body:{id:o.id,email:o.email,telefono:o.telefono,nombre:o.nombre,estado,toque:!!opts.toque,canal:opts.canal}});}
   catch(e){ r={error:{message:String(e&&e.message||e)}}; }
   // invokeFn no lanza: devuelve {error}. Antes se ignoraba y salía "Guardado" aunque el
   // servidor respondiera 500, y al recargar el lead seguía igual (Ian, 26-dic-2026).
@@ -3552,7 +3563,7 @@ async function marcarLead(o,estado,opts){
   // barra de progreso de "hoy" (sensación de avance).
   const arr=window.CU_ALL||[];
   const it=arr.find(x=>(o.id&&x.id===o.id)||(o.email&&String(x.email||'').toLowerCase()===String(o.email||'').toLowerCase()));
-  if(it){ if(estado!==undefined)it.contacto_estado=estado; it.contacto_ultimo=new Date().toISOString(); if(opts.toque)it.toques=(Number(it.toques)||0)+1; }
+  if(it){ if(estado!==undefined)it.contacto_estado=estado; if(opts.canal!==undefined)it.contacto_canal=opts.canal; it.contacto_ultimo=new Date().toISOString(); if(opts.toque)it.toques=(Number(it.toques)||0)+1; }
   if(!opts.silent){ const lbl=estado?((CONTACTAR_ESTADOS.find(e=>e[0]===estado)||['',estado])[1]):''; toast(opts.toastMsg||('Guardado'+(lbl?': '+lbl:'')),'win'); }
   renderContactar();
 }
@@ -3750,7 +3761,7 @@ async function guardarNota(o,txt){
   toast('Nota guardada','win');
 }
 // Historial (últimos 6 eventos) en texto legible.
-function histTexto(h){ if(!Array.isArray(h)||!h.length)return''; const et={contactado:'Contactado',respondio:'Respondió',acepto_regalo:'Aceptó regalo',agendado:'Agendó',confirmo:'Confirmó asistencia',no_contesta:'No contesta',asistio:'Asistió',no_asistio:'No se unió (confirmó)',seguimiento:'Seguimiento',no_interesado:'No interesado',ganado:'Compró',perdido:'Perdido'};return h.slice(-6).reverse().map(e=>{const f=e.f?fFechaCorta(e.f):''; if(e.k==='toque')return f+' · toque '+e.v; if(e.k==='nota')return f+' · nota'; if(e.k==='estado')return f+' · '+(et[e.v]||e.v); return f;}).join('<br>'); }
+function histTexto(h){ if(!Array.isArray(h)||!h.length)return''; const et={contactado:'Contactado',respondio:'Respondió',acepto_regalo:'Aceptó regalo',agendado:'Agendó',confirmo:'Confirmó asistencia',no_contesta:'No contesta',asistio:'Asistió',no_asistio:'No se unió (confirmó)',seguimiento:'Seguimiento',no_interesado:'No interesado',ganado:'Compró',perdido:'Perdido'};return h.slice(-6).reverse().map(e=>{const f=e.f?fFechaCorta(e.f):''; if(e.k==='toque')return f+' · toque '+e.v; if(e.k==='nota')return f+' · nota'; if(e.k==='canal')return f+' · por '+(e.v==='instagram'?'Instagram':'WhatsApp'); if(e.k==='estado')return f+' · '+(et[e.v]||e.v); return f;}).join('<br>'); }
 // Importar contactos (nombre + teléfono) al CRM. Pega la lista; cada línea es un
 // contacto. Acepta "Nombre, Teléfono" o "Nombre Teléfono" o "Teléfono, Nombre".
 function cuImportar(){
