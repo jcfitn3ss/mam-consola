@@ -254,6 +254,43 @@
   .cliRow .cliCaret{flex:none;color:var(--muted);display:inline-flex;transition:transform .18s}
   .cliRow.abierto .cliCaret{transform:rotate(90deg)}
   .cliDet{border:1px solid var(--line);border-top:none;border-radius:0 0 11px 11px;margin:-8px 0 8px;padding:10px 14px 12px;background:var(--card2)}
+  /* ===== Celular (29-dic-2026). Todo vive dentro de este corte: en computador nada cambia. ===== */
+  #navMovil{display:none}
+  @media(max-width:760px){
+    .wrap{padding:10px 12px 96px}
+    .card{padding:14px}
+    /* 16px evita que el iPhone acerque la pantalla al tocar un campo. */
+    input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
+    /* Encabezado en una línea. "Salir" ya está dentro de Mi cuenta. */
+    .appbar{gap:8px;padding:2px 0 10px}
+    .appbar h1{font-size:14px;line-height:1.2}
+    .appbar .brandSub,.appbar #logout{display:none}
+    .appbar .brand{min-width:0;gap:8px}
+    .appbar .modoTag{display:table;margin:3px 0 0;font-size:9px;padding:2px 7px}
+    .appbar .modoTag.hide{display:none}
+    .appbar button.ghost{padding:8px 10px;font-size:12.5px;white-space:nowrap}
+    /* Menú: un botón fijo arriba con la pestaña actual; al tocarlo se abre la lista. */
+    #navMovil{display:flex;width:100%;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30;background:var(--card2);border:1px solid var(--line2);color:var(--txt);margin-bottom:12px;font-size:15px;text-align:left}
+    #navMovil .mTxt{color:var(--muted);font-size:12px;font-weight:600}
+    .nav{display:none}
+    .nav.abierto{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;position:sticky;top:50px;z-index:29;max-height:calc(100vh - 70px);background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:8px;box-shadow:var(--sh)}
+    .nav .navGrp{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+    .nav .navGrp.hide{display:none}
+    .nav .navLbl{grid-column:1/-1;margin:8px 4px 2px}
+    .nav button{display:block;width:100%;min-height:44px}
+    #buildVer{display:none}
+    .fichaTabs{top:50px;flex-wrap:nowrap;overflow-x:auto}
+    .fichaTabs .tabBtn{flex:none}
+    /* Contactar: datos arriba a todo el ancho y botones debajo, WhatsApp de primero. */
+    .cuFila{flex-wrap:wrap;align-items:flex-start!important}
+    .cuFila .cuDatos{flex:1 1 calc(100% - 80px)!important}
+    .cuFila .cuResumen{white-space:normal!important}
+    .cuFila .cuActs{flex:1 1 100%!important;display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+    .cuFila .cuActs>*{width:100%;margin:0;min-height:44px!important}
+    .cuFila .cuActs>button[title^="Abre WhatsApp"]{order:-1}
+    /* El botón de IA no tapa los de trabajo. */
+    #iaFab{right:12px;bottom:12px;padding:10px 14px;font-size:12px}
+  }
 </style>
 </head>
 <body>
@@ -283,6 +320,7 @@
   </div>
 
   <div id="app" class="hide">
+    <button id="navMovil" type="button" aria-expanded="false" onclick="navMovilAbrir()"><b>Menú</b><span class="mTxt">Menú ▾</span></button>
     <div class="nav">
       <!-- Reorganizada en 4 áreas (Servicio / Ventas / Biblioteca / Dirección).
            Cada botón conserva su id (t-*), su onclick y su clase hide: tab() y
@@ -563,7 +601,14 @@ async function logout(){await sb.auth.signOut();location.reload();}
 // Pestañas que viven dentro del menú "Más ▾" (las secundarias).
 // Las que viven dentro del desplegable: al abrir una, el botón toma su nombre.
 const TABS_SEC=["ejercicios","plantillas","alimentos","restaurantes","prospecto"];
-function tab(t){["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","comunicados","sugerencias","interno","crecimiento","pauta"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="comunicados")verComunicados();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();if(t==="crecimiento")verCrecimiento();if(t==="pauta")verPauta();
+// Menú del celular: el botón de arriba dice en qué pestaña estás y abre la lista.
+function navMovilPinta(){const b=$("navMovil");if(!b)return;const on=document.querySelector(".nav button.on");
+  b.querySelector("b").textContent=on?on.textContent:"Menú";}
+function navMovilAbrir(ver){const n=document.querySelector(".nav"),b=$("navMovil");if(!n||!b)return;
+  const abre=typeof ver==="boolean"?ver:!n.classList.contains("abierto");
+  n.classList.toggle("abierto",abre);b.setAttribute("aria-expanded",abre?"true":"false");
+  b.querySelector(".mTxt").textContent=abre?"Cerrar":"Menú ▾";}
+function tab(t){navMovilAbrir(false);setTimeout(navMovilPinta,0);["ruta","clientes","crm","renovaciones","resumen","revision","riesgo","recordatorios","seguimiento","llamadas","acompanamiento","cierre","pagos","finanzas","cerrarventa","embudo","contenido","metricas","contactar","agenda","salud","prospecto","restaurantes","ejercicios","plantillas","alimentos","comunidad","comunicados","sugerencias","interno","crecimiento","pauta"].forEach(x=>{const b=$("t-"+x);show("v-"+x,x===t);if(b)b.classList.toggle("on",x===t);});if(t==="ruta")verRuta();if(t==="contactar")verContactar();if(t==="agenda")verAgenda();if(t==="crm")verCRM();if(t==="renovaciones")verRenovaciones();if(t==="resumen")verResumen();if(t==="revision")verRevision();if(t==="riesgo")verRiesgo();if(t==="recordatorios")verRecordatorios();if(t==="seguimiento")verSeguimiento();if(t==="llamadas")verLlamadas();if(t==="acompanamiento")verAcompanamiento();if(t==="cierre")verCierre();if(t==="pagos")verPagos();if(t==="finanzas")verFinanzas();if(t==="cerrarventa")verCerrarVenta();if(t==="embudo")verEmbudo();if(t==="contenido")verContenido();if(t==="metricas")verMetricas();if(t==="salud")verSalud();if(t==="prospecto")verProspecto();if(t==="restaurantes")verRestaurantes();if(t==="ejercicios")verEjercicios();if(t==="plantillas")verPlantillas();if(t==="alimentos")verAlimentos();if(t==="comunidad")verComunidad();if(t==="comunicados")verComunicados();if(t==="sugerencias")verSugerencias();if(t==="interno")verInterno();if(t==="crecimiento")verCrecimiento();if(t==="pauta")verPauta();
   // "Biblioteca ▾": si la pestaña activa es de la biblioteca, resáltalo y muestra
   // su nombre; si no, vuelve a decir "Biblioteca". Cierra el menú al final.
   const mb=$("masBtn");if(mb){const sec=TABS_SEC.includes(t);mb.classList.toggle("on",sec);const bt=$("t-"+t);mb.textContent=(sec&&bt?bt.textContent:"Biblioteca")+" ▾";}
@@ -3541,15 +3586,15 @@ function renderContactar(){
       ${panelRes}${panelConv}${panelAgenda}${panelIA}
     </div>`:'';
 
-    h+=`<div data-k="${k}" onclick="cuAbrir('${k}',event)"
+    h+=`<div class="cuFila" data-k="${k}" onclick="cuAbrir('${k}',event)"
         style="display:flex;gap:10px;align-items:center;padding:11px 12px 11px ${bordeTemp?'12px':'14px'};border-bottom:1px solid var(--line);cursor:pointer;outline-offset:-2px;${bordeTemp?`border-left:3px solid ${bordeTemp};`:''}${sel?'background:rgba(226,59,59,.07);':(abierto?'background:var(--card2);':'')}">
       <button class="ghost" aria-expanded="${abierto?'true':'false'}" aria-label="${abierto?'Cerrar':'Abrir'} el detalle de ${esc(i.nombre||i.email||'esta persona')}" onclick="cuAbrir('${k}',null)" style="flex:none;background:none;border:none;padding:4px;min-height:0;color:var(--muted);display:inline-flex;align-items:center;transition:transform .18s;transform:rotate(${abierto?'90':'0'}deg)">${SVG_CARET}</button>
       <input type="checkbox" ${sel?'checked':''} onchange="cuToggleSel('${k}',this.checked)" title="Seleccionar" style="width:17px;height:17px;flex:none;cursor:pointer">
-      <div style="flex:1;min-width:0">
+      <div class="cuDatos" style="flex:1;min-width:0">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14.5px">${esc(i.nombre||i.email||'(sin nombre)')}</b>${encNuevo?` <span style="font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;background:var(--rojo);color:#fff;border-radius:5px;padding:2px 7px">nuevo</span>`:''}${niv}${chip(i.grupo)}${pautaChip}${toqueChip}</div>
-        <div class="muted" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${resumen}</div>
+        <div class="muted cuResumen" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${resumen}</div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;flex:none">${!String(i.contacto_estado||'').trim()?`<button class="sm ghost" style="min-height:40px;border-radius:9px;font-weight:700" title="Márcalo cuando le escribas desde tu celular" onclick="marcarLead(${arg},'contactado')">Ya lo contacté</button>`:''}${selEst}${selCanal}${waBtn}</div>
+      <div class="cuActs" style="display:flex;gap:6px;align-items:center;flex:none">${!String(i.contacto_estado||'').trim()?`<button class="sm ghost" style="min-height:40px;border-radius:9px;font-weight:700" title="Márcalo cuando le escribas desde tu celular" onclick="marcarLead(${arg},'contactado')">Ya lo contacté</button>`:''}${selEst}${selCanal}${waBtn}</div>
     </div>${panelAbierto}`;
   }
   h+='</div>';
